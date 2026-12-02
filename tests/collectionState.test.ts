@@ -5,76 +5,56 @@ import {
     appStorage, confirmSharedStorageWrites, getSyncStatus, initializeSharedStorage, isSharedStorageReady, setSharedStorageOnline,
     subscribeToSync, subscribeToValues, syncSharedStorage,
 } from '../src/lib/sharedStorage';
-import { addCustomGame, availableGameCoupons, getFavoriteIds, getRomMapping, setFavorite } from '../src/lib/storage';
-import { consolePrice } from '../src/lib/consolePricing';
+import { addCustomGame, getFavoriteIds, getRomMapping, readActiveConsole, setFavorite } from '../src/lib/storage';
 import { loadCollectionGames } from '../src/services/launchbox';
 import type { LaunchBoxGame } from '../src/types';
 
-test('console purchases debit the wallet and persist ownership in one shared update', async t => {
-    const stored = new Map<string, string>();
-    const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
-        getItem: (key: string) => stored.get(key) ?? null,
-        setItem: (key: string, value: string) => stored.set(key, value),
-    } });
-    t.after(() => {
-        if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
-        else Reflect.deleteProperty(globalThis, 'localStorage');
-    });
-    let server = { revision: 1, values: { wallet_balance: '159', owned_consoles: '["nes_ntsc"]' } as Record<string, string> };
+test('all supported consoles can be selected with a legacy inventory and wallet', async t => {
+    let server = { revision: 1, values: {
+        active_console: 'famicom',
+        owned_consoles: '["nes_ntsc"]',
+        wallet_balance: '30',
+        wallet_game_coupons: '{"famicom":"available"}',
+        collection_famicom: '["old-game"]',
+        collection_n64: '["n64-game"]',
+    } as Record<string, string> };
+    const initialValues = server.values;
     const writes: typeof server[] = [];
     t.mock.method(globalThis, 'fetch', async (_url: string, init?: RequestInit) => {
         if (init?.method === 'PUT') {
-            const purchase = JSON.parse(String(init.body)) as typeof server;
-            writes.push(purchase);
-            server = { revision: server.revision + 1, values: purchase.values };
+            const snapshot = JSON.parse(String(init.body)) as typeof server;
+            writes.push(snapshot);
+            server = { revision: server.revision + 1, values: snapshot.values };
         }
         return Response.json(server);
     });
-    assert.equal(consolePrice('famicom', ['nes_ntsc']), 160);
-    assert.equal(consolePrice('snes_us', ['nes_ntsc']), 160);
     await initializeSharedStorage();
     const stop = initializeCollectionState();
     t.after(stop);
     const state = useCollectionState.getState;
-    assert.deepEqual(state().ownedConsoles, ['nes_ntsc']);
-    state().setActiveConsole('famicom');
-    assert.equal(state().activeConsole, 'nes_ntsc');
-    assert.equal(state().purchaseConsole('famicom'), false);
-    assert.deepEqual(availableGameCoupons(state().gameCoupons), []);
+
+    assert.equal(state().activeConsole, 'famicom');
+    assert.deepEqual(state().collectionIds, ['old-game']);
     assert.equal(writes.length, 0);
-
-    server.values = { ...server.values, wallet_balance: '160' };
-    await initializeSharedStorage();
-    const saved = new Promise<void>(resolve => {
-        const unsubscribe = subscribeToSync(() => {
-            if (getSyncStatus() === 'saving') return;
-            unsubscribe();
-            resolve();
-        });
-    });
-    assert.equal(state().purchaseConsole('famicom'), true);
-    assert.equal(state().purchaseConsole('famicom'), false);
-    assert.equal(state().balance, 0);
-    assert.deepEqual(state().ownedConsoles, ['nes_ntsc', 'famicom']);
-    assert.deepEqual(availableGameCoupons(state().gameCoupons), ['famicom']);
-    await saved;
+    state().setActiveConsole('n64');
+    assert.equal(state().activeConsole, 'n64');
+    assert.deepEqual(state().collectionIds, ['n64-game']);
+    assert.equal(await confirmSharedStorageWrites(), true);
     assert.equal(writes.length, 1);
-    assert.equal(writes[0].values.wallet_balance, '0');
-    assert.equal(writes[0].values.owned_consoles, '["nes_ntsc","famicom"]');
-    assert.equal(writes[0].values.wallet_game_coupons, '{"famicom":"available"}');
+    assert.deepEqual(writes[0].values, { ...initialValues, active_console: 'n64' });
 
-    const cache = JSON.parse(localStorage.getItem('playroom.snapshot:/api/playroom/state') ?? 'null');
-    assert.deepEqual(cache, server);
+    assert.equal(state().purchaseGame('expensive-game', 55, '/expensive.n64'), false);
+    assert.equal(writes.length, 1);
+    assert.equal(state().balance, 30);
+
     setSharedStorageOnline(false);
     assert.equal(isSharedStorageReady(), false);
     appStorage.setItem('wallet_balance', '999');
-    appStorage.removeItem('owned_consoles');
+    state().setActiveConsole('famicom');
+    assert.equal(state().activeConsole, 'famicom');
+    assert.deepEqual(state().collectionIds, ['old-game']);
     assert.equal(state().purchaseGame('offline', 0, '/offline.nes'), false);
-    assert.equal(state().purchaseGame('offline', 25, '/offline.nes', 'famicom'), false);
-    assert.deepEqual(availableGameCoupons(state().gameCoupons), ['famicom']);
-    assert.equal(appStorage.getItem('wallet_balance'), '0');
-    assert.equal(appStorage.getItem('owned_consoles'), '["nes_ntsc","famicom"]');
+    assert.equal(state().balance, 30);
     assert.equal(writes.length, 1);
 
     server = { revision: server.revision + 1, values: { ...server.values, wallet_balance: '25' } };
@@ -82,33 +62,9 @@ test('console purchases debit the wallet and persist ownership in one shared upd
     await syncSharedStorage();
     assert.equal(isSharedStorageReady(), true);
     assert.equal(state().balance, 25);
-    assert.equal(writes.length, 1);
-
-    server = { revision: server.revision + 1, values: { ...server.values, wallet_balance: '30' } };
-    await syncSharedStorage(true);
-    assert.equal(state().balance, 30);
-    assert.deepEqual(JSON.parse(stored.get('playroom.snapshot:/api/playroom/state') ?? 'null'), server);
-    assert.equal(writes.length, 1);
-
-    // A coupon earned from the Famicom works on the active NES without touching the wallet.
-    assert.equal(state().activeConsole, 'nes_ntsc');
-    assert.equal(state().purchaseGame('coupon-game', 55, '/coupon-game.nes'), false);
-    assert.equal(state().purchaseGame('coupon-game', 55, '/coupon-game.nes', 'nes_pal'), false);
-    assert.equal(state().purchaseGame('coupon-game', 55, '/coupon-game.nes', 'famicom'), true);
-    assert.equal(state().purchaseGame('second-game', 55, '/second-game.nes', 'famicom'), false);
-    assert.equal(state().balance, 30);
-    assert.deepEqual(state().collectionIds, ['coupon-game']);
-    assert.deepEqual(availableGameCoupons(state().gameCoupons), []);
-    assert.equal(getRomMapping('coupon-game', 'nes_ntsc'), '/coupon-game.nes');
-    assert.equal(await confirmSharedStorageWrites(), true);
-    const redemption = writes.at(-1)?.values;
-    assert.equal(redemption?.wallet_balance, '30');
-    assert.equal(redemption?.collection_nes_ntsc, '["coupon-game"]');
-    assert.match(redemption?.rom_mappings ?? '', /coupon-game\.nes/);
-    assert.equal(JSON.parse(redemption?.wallet_game_coupons ?? '{}').famicom, state().gameCoupons.famicom);
+    assert.equal(readActiveConsole(), 'n64');
 
     state().setActiveConsole('famicom');
-    await syncSharedStorage();
     const game: LaunchBoxGame = {
         id: 'resale-test', title: 'Resale test', year: '', genre: '', desc: '', developer: '',
         publisher: '', maxPlayers: '', rating: 5, ratingCount: 1, images: {},
@@ -118,26 +74,15 @@ test('console purchases debit the wallet and persist ownership in one shared upd
     assert.equal(state().sellGame('famicom', game, 6.99), false);
     assert.equal(state().sellGame('famicom', game, 38.5), true);
     assert.equal(state().sellGame('famicom', game, 38.5), false);
-    assert.equal(state().balance, 58.51);
+    assert.equal(state().balance, 53.51);
     assert.equal(getRomMapping(game.id, 'famicom'), '/resale.nes');
-    state().setEconomyDisabled(true);
-    assert.equal(state().purchaseGame(game.id, 55, '/resale.nes'), true);
-    state().setEconomyDisabled(false);
-
-    assert.equal(state().sellConsole('nes_ntsc', 112), false);
-    assert.equal(state().sellConsole('famicom', 56), false);
-    assert.equal(state().sellConsole('famicom', 112), true);
-    assert.equal(state().sellConsole('famicom', 112), false);
-    assert.equal(state().activeConsole, 'nes_ntsc');
-    assert.equal(state().balance, 170.51);
-    assert.equal(state().purchaseConsole('famicom'), true);
-    assert.deepEqual(availableGameCoupons(state().gameCoupons), []);
-    state().setActiveConsole('famicom');
-    assert.deepEqual(state().collectionIds, [game.id]);
-    state().setEconomyDisabled(true);
-    assert.equal(state().purchaseConsole('nes_pal'), true);
-    assert.equal(state().gameCoupons.nes_pal, undefined);
+    assert.deepEqual(state().collectionIds, ['old-game']);
     assert.equal(await confirmSharedStorageWrites(), true);
+
+    server = { revision: server.revision + 1, values: { ...server.values, active_console: 'ps-one' } };
+    await syncSharedStorage(true);
+    assert.equal(readActiveConsole(), null);
+    assert.equal(state().activeConsole, 'nes_ntsc');
 });
 
 test('collection actions publish grouped writes and pick up remote changes', async t => {

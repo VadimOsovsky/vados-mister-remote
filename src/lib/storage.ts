@@ -1,7 +1,7 @@
 import { appStorage } from './sharedStorage';
 import { resolveGameArtwork } from './gameArtwork';
 import type { ConsoleKey, GameOverrides, LaunchBoxGame, SaveSlot, SortMode } from '../types';
-import { CONSOLE_KEYS, PLATFORMS, STARTER_CONSOLE } from '../constants';
+import { CONSOLE_KEYS, PLATFORMS } from '../constants';
 
 const HOST_KEY = 'mister_host';
 const ROM_MAPPINGS_KEY = 'rom_mappings';
@@ -10,9 +10,6 @@ const GAME_OVERRIDES_PREFIX = 'game_overrides';
 const COLLECTION_PREFIX = 'collection';
 const BEATEN_PREFIX = 'beaten';
 const ACTIVE_CONSOLE_KEY = 'active_console';
-const OWNED_CONSOLES_KEY = 'owned_consoles';
-const DEV_INVENTORY_MIGRATION_KEY = 'owned_consoles_dev_migrated';
-const LEGACY_GRANTED_CONSOLES: readonly ConsoleKey[] = ['nes_ntsc', 'nes_pal', 'famicom', 'fds', 'av_famicom', 'av_famicom_fds', 'dendy'];
 const CUSTOM_GAMES_PREFIX = 'custom_games';
 export function readEconomyDisabled(): boolean {
     return appStorage.getItem('store_free_games') === 'true';
@@ -26,7 +23,6 @@ const STORE_SORT_KEY = 'store_sort';
 const WALLET_BALANCE_KEY = 'wallet_balance';
 const WALLET_LAST_TOPUP_KEY = 'wallet_last_topup';
 const WALLET_REWARDED_KEY = 'wallet_beaten_rewarded';
-const GAME_COUPONS_KEY = 'wallet_game_coupons';
 
 export const EMPTY_SLOTS: (SaveSlot | null)[] = [null, null, null, null];
 
@@ -249,40 +245,11 @@ export function removeCustomGame(consoleKey: ConsoleKey, gameId: string): void {
 
 export function readActiveConsole(): ConsoleKey | null {
     const val = appStorage.getItem(ACTIVE_CONSOLE_KEY);
-    return val && getOwnedConsoles().includes(val as ConsoleKey) ? val as ConsoleKey : null;
+    return CONSOLE_KEYS.includes(val as ConsoleKey) ? val as ConsoleKey : null;
 }
 
 export function writeActiveConsole(key: ConsoleKey): void {
-    if (getOwnedConsoles().includes(key)) appStorage.setItem(ACTIVE_CONSOLE_KEY, key);
-}
-
-export function getOwnedConsoles(): ConsoleKey[] {
-    const raw = appStorage.getItem(OWNED_CONSOLES_KEY);
-    if (raw === null) return [STARTER_CONSOLE];
-    try {
-        const stored: unknown = JSON.parse(raw);
-        if (Array.isArray(stored)) {
-            return CONSOLE_KEYS.filter(key => key === STARTER_CONSOLE || stored.includes(key));
-        }
-    } catch { /* use the starter console for an invalid inventory */ }
-    return [STARTER_CONSOLE];
-}
-
-export function writeOwnedConsoles(keys: ConsoleKey[]): void {
-    appStorage.setItem(OWNED_CONSOLES_KEY, JSON.stringify(keys));
-}
-
-export function initializeOwnedConsoles(): void {
-    if (import.meta.env?.DEV && !localStorage.getItem(DEV_INVENTORY_MIGRATION_KEY)) {
-        // The old localhost initializer granted the full NES lineup before any purchases.
-        const owned = getOwnedConsoles();
-        if (owned.length === LEGACY_GRANTED_CONSOLES.length && LEGACY_GRANTED_CONSOLES.every(key => owned.includes(key))) {
-            writeOwnedConsoles([STARTER_CONSOLE]);
-            writeActiveConsole(STARTER_CONSOLE);
-        }
-        localStorage.setItem(DEV_INVENTORY_MIGRATION_KEY, 'true');
-    }
-    if (appStorage.getItem(OWNED_CONSOLES_KEY) === null) writeOwnedConsoles(getOwnedConsoles());
+    if (CONSOLE_KEYS.includes(key)) appStorage.setItem(ACTIVE_CONSOLE_KEY, key);
 }
 
 // ── Store sort ──
@@ -313,28 +280,6 @@ export function setWalletBalance(amount: number): void {
     try {
         appStorage.setItem(WALLET_BALANCE_KEY, String(amount));
     } catch { /* localStorage full */ }
-}
-
-export type GameCoupons = Partial<Record<ConsoleKey, string>>;
-
-export function getGameCoupons(): GameCoupons {
-    try {
-        const raw = JSON.parse(appStorage.getItem(GAME_COUPONS_KEY) ?? 'null') as GameCoupons | null;
-        const coupons: GameCoupons = {};
-        for (const key of CONSOLE_KEYS) {
-            const value = raw?.[key];
-            if (typeof value === 'string' && value) coupons[key] = value;
-        }
-        return coupons;
-    } catch { return {}; }
-}
-
-export function writeGameCoupons(coupons: GameCoupons): void {
-    appStorage.setItem(GAME_COUPONS_KEY, JSON.stringify(coupons));
-}
-
-export function availableGameCoupons(coupons: GameCoupons): ConsoleKey[] {
-    return CONSOLE_KEYS.filter(key => coupons[key] === 'available');
 }
 
 export function getLastTopupDate(): string | null {

@@ -169,7 +169,7 @@ export const CONSOLE_GROUPS: {
   consoles: readonly ConsoleKey[];
   unavailable?: readonly { id: string; name: string; photo?: string }[];
 }[] = [
-  { id: 'nes', name: 'NES', consoles: ['nes_ntsc', 'nes_pal', 'famicom', 'fds', 'av_famicom', 'av_famicom_fds', 'dendy'] },
+  { id: 'nes', name: 'NES & Famicom', consoles: ['nes_ntsc', 'nes_pal', 'famicom', 'fds', 'av_famicom', 'av_famicom_fds', 'dendy'] },
   { id: 'snes', name: 'Super Nintendo', consoles: ['snes_us', 'snes_pal', 'super_famicom'] },
   { id: 'n64', name: 'Nintendo 64', consoles: ['n64'] },
   {

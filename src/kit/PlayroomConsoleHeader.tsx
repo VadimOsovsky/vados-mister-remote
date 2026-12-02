@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useCollectionState } from '../state/collectionState';
 import { useMisterState } from '../state/misterState';
 import { getSyncStatus, subscribeToSync } from '../lib/sharedStorage';
@@ -16,6 +16,7 @@ export function PlayroomConsoleHeader({ onSwitch, alternate, showAlternate = fal
     const syncStatus = useSyncExternalStore(subscribeToSync, getSyncStatus);
     const available = connected && syncStatus !== 'offline';
     const setActiveConsole = useCollectionState(state => state.setActiveConsole);
+    const consoleButtonRef = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
 
     const connectionLabel = !connected ? 'Disconnected from MiSTer'
@@ -37,9 +38,13 @@ export function PlayroomConsoleHeader({ onSwitch, alternate, showAlternate = fal
                         <div aria-hidden={!showAlternate}>{alternate}</div>
                     </div>
                 ) : logo}
-                <ConsoleBadge expanded={open} onClick={() => setOpen(true)} />
+                <ConsoleBadge buttonRef={consoleButtonRef} expanded={open} onClick={() => setOpen(true)} />
             </PlayroomHeader>
-            <ConsoleSheet open={open} onOpenChange={setOpen} onSwitch={onSwitch ?? setActiveConsole} />
+            <ConsoleSheet open={open} onOpenChange={setOpen} onSwitch={onSwitch ?? setActiveConsole}
+                onCloseAutoFocus={event => {
+                    event.preventDefault();
+                    consoleButtonRef.current?.focus({ preventScroll: true });
+                }} />
         </>
     );
 }

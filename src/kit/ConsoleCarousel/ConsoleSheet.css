@@ -1,66 +1,3 @@
-/* ── Console Badge (header trigger) ── */
-.console-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px 6px 8px;
-  border-radius: 12px;
-  border: 2px solid var(--border-main);
-  background: var(--bg-card);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
-  user-select: none;
-}
-
-.console-badge:active {
-  transform: scale(0.95);
-  background: var(--bg-input);
-}
-
-.console-badge-img {
-  height: 24px;
-  max-width: 200px;
-  object-fit: contain;
-  pointer-events: none;
-  align-items: start;
-  padding: 0 12px;
-}
-
-.console-badge svg {
-  width: 14px;
-  height: 14px;
-  color: var(--text-tertiary);
-  opacity: 0.6;
-  transition: transform 0.2s ease;
-}
-
-/* ── Console Sheet (vaul drawer) ── */
-.console-sheet-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: var(--bg-overlay);
-}
-
-.console-sheet {
-  z-index: 201;
-  border-radius: 16px 16px 0 0;
-  background: var(--bg-primary);
-  border-top: 1px solid var(--border-main);
-}
-
-.console-sheet-handle {
-  display: flex;
-  justify-content: center;
-  padding: 2px 0;
-  margin-top: 6px;
-  margin-bottom: 2px;
-  position: relative;
-  z-index: 1;
-  opacity: 0.35 !important;
-}
-
 .playroom-header .console-badge {
   min-width: 0;
   max-width: 100%;
@@ -126,278 +63,150 @@
   height: 16px;
 }
 
-.playroom-header .console-badge-img {
-  max-height: 20px;
-  max-width: 85px;
-  object-fit: contain;
+
+.console-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg-overlay);
 }
 
 .console-sheet {
-  --console-gutter: clamp(16px, 4vw, 28px);
-  --console-width: 640px;
-  --console-line: color-mix(in srgb, var(--ink) 17%, var(--card));
-  --console-wash: color-mix(in srgb, var(--gold) 23%, var(--card));
-  --console-ease: cubic-bezier(.22, 1, .36, 1);
+  --console-gutter: clamp(14px, 4vw, 24px);
+  --console-line: color-mix(in srgb, var(--ink) 18%, var(--card));
+  --console-wash: color-mix(in srgb, var(--gold) 32%, var(--card));
+  z-index: 201;
+  width: min(100%, 520px);
+  margin-inline: auto;
   border-radius: 24px 24px 0 0;
-  box-shadow: 0 -12px 60px #0002;
+  background: var(--bg-primary);
+  box-shadow: 0 -12px 60px #0003;
+}
+
+.console-sheet-handle {
+  flex: none;
+  margin-top: 8px;
+  opacity: .55;
 }
 
 .console-sheet-header {
-  box-sizing: border-box;
-  width: min(100%, var(--console-width));
-  align-self: center;
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px var(--console-gutter) 12px;
-  flex-shrink: 0;
+  justify-content: space-between;
+  flex: none;
+  gap: 12px;
+  padding: 6px var(--console-gutter) 10px;
+  border-bottom: 1px solid var(--console-line);
 }
 
-.picker-title {
-  grid-column: 2;
+.console-sheet-title {
   margin: 0;
   color: var(--ink);
   font: var(--font-heading-dialog);
-  text-align: center;
 }
 
-.picker-title:focus { outline: none; }
-
-.console-sheet-back, .console-sheet-close {
-  width: 42px;
-  height: 42px;
+.console-sheet-close {
   display: grid;
   place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--console-line);
-  border-radius: 13px;
+  border-radius: 12px;
   color: var(--ink);
   background: var(--card);
-  cursor: pointer;
 }
 
-.console-sheet-back { grid-column: 1; }
-.console-sheet-back svg { width: 18px; height: 18px; transform: rotate(90deg); }
-.console-sheet-close { grid-column: 3; font: 26px/1 var(--font-family-ui); }
-.console-sheet button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.console-sheet-close svg { width: 18px; height: 18px; }
 
 .console-sheet-body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
+  scroll-padding-block: 8px;
+  padding: 12px var(--console-gutter) 14px;
 }
 
-.console-picker, .console-checkout {
-  box-sizing: border-box;
-  width: min(100%, var(--console-width));
-  margin-inline: auto;
-  padding: 4px var(--console-gutter) var(--sheet-bottom-padding);
-}
+.console-picker-section + .console-picker-section { margin-top: 14px; }
 
-.picker-group-trigger { position: relative; }
-.picker-group-trigger[data-active=true] .picker-option-art { background: var(--console-wash); }
-.picker-group-trigger[aria-expanded=true] { border-color: var(--ink); }
-
-.picker-group-chevron {
-  position: absolute;
-  inset: auto 9px 9px auto;
-  display: grid;
-  place-items: center;
-  width: 23px;
-  height: 23px;
-  background: var(--card);
-  border: 1px solid var(--console-line);
-  border-radius: 7px;
-}
-
-.picker-group-chevron svg { width: 14px; height: 14px; transition: transform 300ms var(--console-ease); }
-.picker-group-trigger[aria-expanded=true] .picker-group-chevron svg { transform: rotate(180deg); }
-.picker-disclosure {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows 340ms var(--console-ease), opacity 200ms ease;
-}
-
-.picker-disclosure[data-expanded=true] { grid-template-rows: 1fr; opacity: 1; }
-.picker-disclosure-inner { min-height: 0; overflow: hidden; }
-.picker-section { padding: 14px 2px 2px; }
-.picker-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-bottom: 8px;
-}
-.picker-section .picker-section-header h3 { margin: 0; }
-.picker-balance {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 0;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--console-wash);
-  color: var(--ink);
-  font: var(--font-label-small);
-}
-.picker-balance strong { font: var(--font-label); font-variant-numeric: tabular-nums; }
-.picker-section h3, .console-sheet-actions-title {
-  margin: 0 0 8px;
+.console-picker-section h3,
+.console-sheet-controls h3 {
+  margin: 0 0 6px;
   color: var(--text-secondary);
   font: var(--font-label-section);
 }
 
-.picker-options {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.picker-option {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  justify-items: start;
-  gap: 7px;
-  min-width: 0;
+.console-picker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border: 1px solid var(--console-line);
-  border-radius: 15px;
+  border-radius: 14px;
   background: var(--card);
-  color: var(--ink);
-  padding: 7px 7px 9px;
-  font: var(--font-label);
-  text-align: start;
 }
 
-button.picker-option { cursor: pointer; }
-.picker-option[aria-current=true] { border-color: var(--ink); }
-.picker-option[aria-current=true] .picker-option-art { background: var(--console-wash); }
-.picker-option strong { padding-inline: 3px; overflow-wrap: anywhere; }
-.picker-option-unavailable { opacity: .68; }
-.picker-option-art {
+.console-picker-list > li + li { border-top: 1px solid var(--console-line); }
+
+.console-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  text-align: start;
+  font: var(--font-label);
+}
+
+.console-picker-list > li:first-child button.console-picker-row, .console-picker-list > li:first-child.console-picker-row { border-radius: 13px 13px 0 0; }
+.console-picker-list > li:last-child button.console-picker-row, .console-picker-list > li:last-child.console-picker-row { border-end-start-radius: 13px; border-end-end-radius: 13px; }
+.console-picker-row[aria-current="true"] { background: var(--console-wash); }
+
+.console-picker-art {
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 58px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--bg-primary) 68%, var(--card));
+  flex: none;
+  width: 58px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--bg-primary);
 }
-.picker-option-art img { width: 86%; height: 46px; object-fit: contain; }
-.picker-option-label {
-  display: inline-flex;
+
+.console-picker-art img { width: 52px; height: 34px; object-fit: contain; }
+.console-picker-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.console-picker-current {
+  display: flex;
   align-items: center;
-  min-height: 23px;
-  padding: 2px 8px;
-  border-radius: 7px;
-  background: var(--console-wash);
+  gap: 4px;
+  flex: none;
   font: var(--font-label-small);
 }
 
-.console-sheet-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--console-line); }
-.console-sheet .console-controls { flex-wrap: wrap; padding: 0 0 4px; }
+.console-picker-current svg { width: 16px; height: 16px; }
+.console-picker-unavailable { color: var(--text-secondary); }
+.console-picker-unavailable > span:last-child { font: var(--font-field); }
 
-.console-checkout {
-  max-width: 480px;
-  animation: console-checkout-in 330ms var(--console-ease) both;
+.console-sheet-controls {
+  flex: none;
+  padding: 8px var(--console-gutter) var(--sheet-bottom-padding);
+  border-top: 1px solid var(--console-line);
 }
 
-.console-checkout-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 155px;
-  border: 1px solid var(--console-line);
-  border-radius: 20px;
-  background: radial-gradient(ellipse at 50% 47%, var(--card) 8%, var(--console-wash) 90%);
-  overflow: hidden;
-}
-.console-checkout-art img { width: min(72%, 240px); height: 130px; object-fit: contain; filter: drop-shadow(0 9px 7px #0003); }
-.console-checkout-check {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 2px solid var(--card);
-  border-radius: 50%;
-  background: var(--button-accent);
-  color: var(--button-text);
-  animation: console-checkout-in 320ms var(--console-ease) both;
-}
+.console-sheet button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 
-.console-checkout-title { margin: 14px 0; text-align: center; }
-.console-checkout-title h3 { margin: 0; color: var(--ink); font: var(--font-heading-dialog); }
-.console-checkout-title p, .console-checkout-status { margin: 5px 0; color: var(--text-secondary); text-align: center; }
-.console-checkout-details {
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid var(--console-line);
-  border-radius: 15px;
-  background: var(--card);
-  color: var(--ink);
-  font: var(--font-label);
-}
-.console-checkout-details div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; }
-.console-checkout-details div + div { border-top: 1px solid var(--console-line); }
-.console-checkout-details dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
-.console-checkout-status { margin: 10px 0; }
-.console-checkout .game-coupon-ticket { margin-top: 14px; }
-.console-checkout .console-checkout-action {
-  display: flex;
-  width: 100%;
-  min-height: 48px;
-  justify-content: center;
-  margin-top: 14px;
-  gap: 10px;
-}
-.console-checkout-action strong { padding: 2px 7px; border: 1px solid currentColor; border-radius: 7px; }
-
-@keyframes console-checkout-in {
-  from { opacity: 0; transform: translateY(9px) scale(.985); }
-  to { opacity: 1; transform: none; }
-}
-
-@media (min-width: 560px) {
-  .picker-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
+@media (hover: hover) {
+  button.console-picker-row:not([aria-current]):hover,
+  .console-sheet-close:hover { background: color-mix(in srgb, var(--console-wash) 45%, var(--card)); }
 }
 
 @media (max-width: 360px) {
-  .playroom-header .console-badge { min-width: 0; gap: 6px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .picker-disclosure, .picker-group-chevron svg { transition: none; }
-  .console-checkout, .console-checkout-check { animation: none; }
-}
-.picker-owned-model {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.picker-owned-model > .picker-option {
-    flex: 1;
-    width: 100%;
-}
-
-.picker-sell {
-    min-height: 44px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: .8rem;
-    cursor: pointer;
-}
-
-.picker-sell:hover {
-    background: rgb(128 128 128 / 12%);
+  .playroom-header .console-badge { gap: 6px; }
+  .console-picker-art { width: 48px; }
+  .console-picker-art img { width: 44px; }
 }
