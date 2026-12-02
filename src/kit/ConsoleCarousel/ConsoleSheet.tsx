@@ -16,6 +16,8 @@ import snesUsPhoto from '../../assets/consoles/snes-us.webp';
 import snesPalPhoto from '../../assets/consoles/snes-pal.webp';
 import superFamicomPhoto from '../../assets/consoles/super-famicom.webp';
 import n64Photo from '../../assets/consoles/n64.webp';
+import playStationPhoto from '../../assets/consoles/playstation.png';
+import psOnePhoto from '../../assets/consoles/psone.png';
 import './ConsoleSheet.css';
 
 const consolePhotos: Partial<Record<ConsoleKey, string>> = {
@@ -30,6 +32,8 @@ const consolePhotos: Partial<Record<ConsoleKey, string>> = {
     snes_pal: snesPalPhoto,
     super_famicom: superFamicomPhoto,
     n64: n64Photo,
+    ps1: playStationPhoto,
+    psone: psOnePhoto,
 };
 
 export function ConsoleBadge({ onClick, expanded, buttonRef }: {
@@ -82,24 +86,17 @@ export function ConsoleSheet({ open, onOpenChange, onSwitch, onCloseAutoFocus }:
                 {CONSOLE_GROUPS.map(group => (
                     <section key={group.id} className="console-picker-section" aria-label={group.name}>
                         <h3>{group.name}</h3>
-                        <ul className="console-picker-list">
+                        <ul className="console-picker-grid" role="list">
                             {group.consoles.map(key => (
                                 <li key={key}>
-                                    <button type="button" className="console-picker-row playroom-press"
+                                    <button type="button" className="console-picker-tile playroom-press"
                                         aria-current={key === activeConsole || undefined} onClick={() => selectConsole(key)}>
                                         <ConsoleModel photo={consolePhotos[key]} name={PLATFORMS[key].name} />
                                         {key === activeConsole && <span className="console-picker-current" aria-hidden="true">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
                                                 strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
-                                            Current
                                         </span>}
                                     </button>
-                                </li>
-                            ))}
-                            {group.unavailable?.map(model => (
-                                <li key={model.id} className="console-picker-row console-picker-unavailable">
-                                    <ConsoleModel photo={model.photo} name={model.name} />
-                                    <span>Unavailable</span>
                                 </li>
                             ))}
                         </ul>
@@ -119,10 +116,10 @@ function revealCurrentConsole(scroller: HTMLDivElement | null) {
     const current = scroller?.querySelector('[aria-current="true"]');
     if (!scroller || !current) return;
     const scrollerBounds = scroller.getBoundingClientRect();
-    const rowBounds = current.getBoundingClientRect();
-    if (rowBounds.bottom > scrollerBounds.bottom) {
-        const sectionTop = current.closest('section')?.getBoundingClientRect().top ?? rowBounds.top;
-        scroller.scrollTop += Math.max(sectionTop - scrollerBounds.top - 8, rowBounds.bottom - scrollerBounds.bottom + 8);
+    const tileBounds = current.getBoundingClientRect();
+    if (tileBounds.bottom > scrollerBounds.bottom) {
+        const sectionTop = current.closest('section')?.getBoundingClientRect().top ?? tileBounds.top;
+        scroller.scrollTop += Math.max(sectionTop - scrollerBounds.top - 8, tileBounds.bottom - scrollerBounds.bottom + 8);
     }
 }
 

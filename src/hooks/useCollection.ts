@@ -53,7 +53,9 @@ export function useCollection(activeConsole: ConsoleKey) {
         const yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
         const previewTimes = [now.getTime(), now.getTime() - 3 * 3_600_000, yesterday.getTime()];
-        recentGames = ['112', '121', '135'].flatMap((id, index) => {
+        const previewRecentIds = PLATFORMS[activeConsole].lbPlatform === 'ps1'
+            ? getCollectionPreviewIds(activeConsole) : ['112', '121', '135'];
+        recentGames = previewRecentIds.flatMap((id, index) => {
             const game = games.find(candidate => candidate.id === id);
             return game ? [{ game, launchedAt: previewTimes[index] }] : [];
         });

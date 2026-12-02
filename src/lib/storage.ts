@@ -44,7 +44,7 @@ export function getOriginalRomMapping(gameId: string, consoleKey: ConsoleKey): s
         const raw = appStorage.getItem(ROM_MAPPINGS_KEY);
         if (!raw) return null;
         const mappings: Record<string, string> = JSON.parse(raw);
-        return mappings[`${gameId}_${consoleKey}`] ?? null;
+        return mappings[`${gameId}_${romStorageConsole(consoleKey)}`] ?? null;
     } catch {
         return null;
     }
@@ -54,7 +54,7 @@ export function setRomMapping(gameId: string, consoleKey: ConsoleKey, romPath: s
     try {
         const raw = appStorage.getItem(ROM_MAPPINGS_KEY);
         const mappings: Record<string, string> = raw ? JSON.parse(raw) : {};
-        mappings[`${gameId}_${consoleKey}`] = romPath;
+        mappings[`${gameId}_${romStorageConsole(consoleKey)}`] = romPath;
         appStorage.setItem(ROM_MAPPINGS_KEY, JSON.stringify(mappings));
     } catch { /* localStorage full or unavailable */ }
 }
@@ -310,14 +310,14 @@ export interface RomTranslation { language: string; path: string }
 interface RomVersions { selected: string | null; translations: RomTranslation[] }
 export function getRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
     try {
-        const data = JSON.parse(appStorage.getItem('game_rom_versions_' + gameId + '_' + consoleKey) || '{}');
+        const data = JSON.parse(appStorage.getItem('game_rom_versions_' + gameId + '_' + romStorageConsole(consoleKey)) || '{}');
         const translations: RomTranslation[] = Array.isArray(data.translations) ? data.translations.filter(
             (v: RomTranslation) => typeof v?.language === 'string' && typeof v.path === 'string' && v.path.trim()) : [];
         return { translations, selected: translations.some(v => v.path === data.selected) ? data.selected : null };
     } catch { return { selected: null, translations: [] }; }
 }
 function writeRomVersions(gameId: string, consoleKey: ConsoleKey, versions: RomVersions) {
-    appStorage.setItem('game_rom_versions_' + gameId + '_' + consoleKey, JSON.stringify(versions));
+    appStorage.setItem('game_rom_versions_' + gameId + '_' + romStorageConsole(consoleKey), JSON.stringify(versions));
 }
 export function selectRomVersion(gameId: string, consoleKey: ConsoleKey, path: string | null) {
     const versions = getRomVersions(gameId, consoleKey);
@@ -350,14 +350,22 @@ export function removeRomTranslation(gameId: string, consoleKey: ConsoleKey, pat
 export function getRomMapping(gameId: string, consoleKey: ConsoleKey): string | null {
     return getRomVersions(gameId, consoleKey).selected ?? getOriginalRomMapping(gameId, consoleKey);
 }
+export function romStorageConsole(consoleKey: ConsoleKey): ConsoleKey {
+    return PLATFORMS[consoleKey].romGroup ?? consoleKey;
+}
+
+export function getTranslationGameSaveKey(gameId: string, consoleKey: ConsoleKey, path: string): string {
+    return gameId + '_translation_' + romStorageConsole(consoleKey) + '_' + encodeURIComponent(path);
+}
+
 export function getOriginalGameSaveKey(gameId: string, consoleKey: ConsoleKey): string {
     const path = getOriginalRomMapping(gameId, consoleKey);
-    return gameId + '_original_' + consoleKey + '_' + encodeURIComponent(path ?? '');
+    return gameId + '_original_' + romStorageConsole(consoleKey) + '_' + encodeURIComponent(path ?? '');
 }
 
 export function getGameSaveKey(gameId: string, consoleKey: ConsoleKey): string {
     const path = getRomVersions(gameId, consoleKey).selected;
-    return path ? gameId + '_translation_' + consoleKey + '_' + encodeURIComponent(path) : getOriginalGameSaveKey(gameId, consoleKey);
+    return path ? getTranslationGameSaveKey(gameId, consoleKey, path) : getOriginalGameSaveKey(gameId, consoleKey);
 }
 
 export function getGameArtworkLanguage(gameId: string, consoleKey: ConsoleKey): string {

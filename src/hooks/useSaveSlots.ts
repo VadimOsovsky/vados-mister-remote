@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ConsoleKey, LaunchBoxGame, SaveSlot } from '../types';
 import type { WizzoApi } from '../services/wizzoApi';
-import { getRomVersions, getGameSaveKey, getOriginalGameSaveKey, getSaveSlots, getSaveSlotsValue, parseSaveSlots, putSaveSlot, deleteSaveSlot, getRomMapping, isGalleryScreenshot, isSaveSlotScreenshot } from '../lib/storage';
+import { getRomVersions, getGameSaveKey, getOriginalGameSaveKey, getTranslationGameSaveKey, getSaveSlots, getSaveSlotsValue, parseSaveSlots, putSaveSlot, deleteSaveSlot, getRomMapping, isGalleryScreenshot, isSaveSlotScreenshot } from '../lib/storage';
 import { confirmSharedStorageWrites, subscribeToValues } from '../lib/sharedStorage';
 import { loadCollectionSave } from '../services/collectionLauncher';
 import { isRomPlaying } from '../services/nowPlaying';
@@ -34,7 +34,7 @@ export function useSaveSlots(api: WizzoApi, game: LaunchBoxGame, activeConsole: 
 
     const hasCompletedVersion = useCallback(() => {
         const paths = getRomVersions(game.id, activeConsole).translations.map(v => v.path);
-        return [getOriginalGameSaveKey(game.id, activeConsole), ...paths.map(path => game.id + '_translation_' + activeConsole + '_' + encodeURIComponent(path))]
+        return [getOriginalGameSaveKey(game.id, activeConsole), ...paths.map(path => getTranslationGameSaveKey(game.id, activeConsole, path))]
             .some(key => getSaveSlots(key).some(slot => slot?.beaten));
     }, [game.id, activeConsole]);
 

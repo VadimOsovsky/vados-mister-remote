@@ -1,7 +1,5 @@
 import type { ConsoleKey, PlatformDef, SortMode } from './types';
 import avFamicomFdsPhoto from './assets/consoles/av-famicom-fds.webp';
-import playStationPhoto from './assets/consoles/playstation.png';
-import psOnePhoto from './assets/consoles/psone.png';
 
 // ── CONTROLS ──
 const LAUNCH_CORE = { id: 'launch_core', label: 'Launch', action: '', type: 'launch' } as const;
@@ -20,6 +18,17 @@ const SNES_PLATFORM = {
   wizzoSystemId: 'SNES',
   controls: [LAUNCH_CORE, RESET],
   mglConfig: SNES_NTSC_MGL,
+};
+
+const PS1_PLATFORM = {
+  mediaLabel: 'Disc',
+  theme: 'theme-ps1',
+  branding: 'PlayStation',
+  lbPlatform: 'ps1',
+  wizzoSystemId: 'PSX',
+  imageRegions: ['North America', 'United States', 'Europe', 'Japan', 'World'],
+  showFullCatalog: true,
+  controls: [LAUNCH_CORE, RESET],
 };
 
 export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
@@ -157,6 +166,16 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     showFullCatalog: true,
     controls: [LAUNCH_CORE, RESET],
   },
+  ps1: {
+    ...PS1_PLATFORM,
+    name: 'PlayStation (Fat)',
+  },
+  psone: {
+    ...PS1_PLATFORM,
+    name: 'PS one',
+    collectionGroup: 'ps1',
+    romGroup: 'ps1',
+  },
 };
 
 // ── DERIVED MAPS (for backward compat) ──
@@ -167,20 +186,11 @@ export const CONSOLE_GROUPS: {
   id: string;
   name: string;
   consoles: readonly ConsoleKey[];
-  unavailable?: readonly { id: string; name: string; photo?: string }[];
 }[] = [
   { id: 'nes', name: 'NES & Famicom', consoles: ['nes_ntsc', 'nes_pal', 'famicom', 'fds', 'av_famicom', 'av_famicom_fds', 'dendy'] },
   { id: 'snes', name: 'Super Nintendo', consoles: ['snes_us', 'snes_pal', 'super_famicom'] },
   { id: 'n64', name: 'Nintendo 64', consoles: ['n64'] },
-  {
-    id: 'playstation',
-    name: 'PlayStation',
-    consoles: [],
-    unavailable: [
-      { id: 'ps1-fat', name: 'PlayStation (Fat)', photo: playStationPhoto },
-      { id: 'ps-one', name: 'PS one', photo: psOnePhoto },
-    ],
-  },
+  { id: 'playstation', name: 'PlayStation', consoles: ['ps1', 'psone'] },
 ];
 export const STARTER_CONSOLE: ConsoleKey = 'nes_ntsc';
 

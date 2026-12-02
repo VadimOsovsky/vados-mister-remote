@@ -402,7 +402,7 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
             core = query.get("core", [""])[0]
             game = query.get("game", [""])[0]
             slot = query.get("slot", [""])[0]
-            if core not in {"NES", "FDS"} or slot not in {"1", "2", "3", "4"}:
+            if core not in {"NES", "FDS", "PSX"} or slot not in {"1", "2", "3", "4"}:
                 return self.send_error(400)
             if not game or game in {".", ".."} or any(c in game for c in "/\\\0"):
                 return self.send_error(400)

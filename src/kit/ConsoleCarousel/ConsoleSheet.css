@@ -73,8 +73,9 @@
 
 .console-sheet {
   --console-gutter: clamp(14px, 4vw, 24px);
-  --console-line: color-mix(in srgb, var(--ink) 18%, var(--card));
+  --console-line: color-mix(in srgb, var(--ink) 12%, var(--bg-primary));
   --console-wash: color-mix(in srgb, var(--gold) 32%, var(--card));
+  --press-shadow-color: transparent;
   z-index: 201;
   width: min(100%, 520px);
   margin-inline: auto;
@@ -128,7 +129,7 @@
   padding: 12px var(--console-gutter) 14px;
 }
 
-.console-picker-section + .console-picker-section { margin-top: 14px; }
+.console-picker-section + .console-picker-section { margin-top: 18px; }
 
 .console-picker-section h3,
 .console-sheet-controls h3 {
@@ -137,60 +138,67 @@
   font: var(--font-label-section);
 }
 
-.console-picker-list {
+.console-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--console-line);
-  border-radius: 14px;
-  background: var(--card);
 }
 
-.console-picker-list > li + li { border-top: 1px solid var(--console-line); }
-
-.console-picker-row {
+.console-picker-tile {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 7px;
   width: 100%;
-  min-height: 54px;
+  height: 100%;
   box-sizing: border-box;
-  padding: 6px 10px;
-  border: 0;
+  padding: 6px 6px 9px;
+  border: 1px solid var(--console-line);
+  border-radius: 14px;
   color: var(--ink);
-  background: transparent;
+  background: var(--card);
   text-align: start;
   font: var(--font-label);
 }
 
-.console-picker-list > li:first-child button.console-picker-row, .console-picker-list > li:first-child.console-picker-row { border-radius: 13px 13px 0 0; }
-.console-picker-list > li:last-child button.console-picker-row, .console-picker-list > li:last-child.console-picker-row { border-end-start-radius: 13px; border-end-end-radius: 13px; }
-.console-picker-row[aria-current="true"] { background: var(--console-wash); }
+.console-picker-tile[aria-current="true"] {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--console-wash));
+  background: var(--console-wash);
+}
 
 .console-picker-art {
   display: grid;
   place-items: center;
   flex: none;
-  width: 58px;
-  height: 40px;
-  border-radius: 8px;
-  background: var(--bg-primary);
+  height: 62px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-primary) 68%, var(--card));
 }
 
-.console-picker-art img { width: 52px; height: 34px; object-fit: contain; }
-.console-picker-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.console-picker-tile[aria-current="true"] .console-picker-art {
+  background: color-mix(in srgb, var(--gold) 20%, var(--bg-primary));
+}
+
+.console-picker-art img { width: min(80%, 112px); height: 52px; object-fit: contain; }
+.console-picker-name { padding-inline: 3px; overflow-wrap: anywhere; }
 
 .console-picker-current {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  font: var(--font-label-small);
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--card);
 }
 
-.console-picker-current svg { width: 16px; height: 16px; }
-.console-picker-unavailable { color: var(--text-secondary); }
-.console-picker-unavailable > span:last-child { font: var(--font-field); }
+.console-picker-current svg { width: 14px; height: 14px; }
 
 .console-sheet-controls {
   flex: none;
@@ -201,12 +209,14 @@
 .console-sheet button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 
 @media (hover: hover) {
-  button.console-picker-row:not([aria-current]):hover,
+  .console-picker-tile:not([aria-current]):hover,
   .console-sheet-close:hover { background: color-mix(in srgb, var(--console-wash) 45%, var(--card)); }
+}
+
+@media (min-width: 560px) {
+  .console-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 360px) {
   .playroom-header .console-badge { gap: 6px; }
-  .console-picker-art { width: 48px; }
-  .console-picker-art img { width: 44px; }
 }

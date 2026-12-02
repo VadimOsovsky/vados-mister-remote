@@ -1,4 +1,5 @@
 import { appStorage } from './sharedStorage';
+import { romStorageConsole } from './storage';
 import type { ConsoleKey } from '../types';
 
 interface RecentGame {
@@ -7,7 +8,7 @@ interface RecentGame {
 }
 
 const LIMIT = 3;
-const storageKey = (consoleKey: ConsoleKey) => `playroom.recent.${consoleKey}`;
+const storageKey = (consoleKey: ConsoleKey) => `playroom.recent.${romStorageConsole(consoleKey)}`;
 
 export function getRecentGames(consoleKey: ConsoleKey): RecentGame[] {
     try {

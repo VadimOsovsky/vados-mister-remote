@@ -40,13 +40,13 @@ function StoreRomForm({ picker, title, consoleName, price, preview, canPurchase,
     const platform = usePlatform();
     const searchRef = useRef<HTMLInputElement>(null);
     const [selected, setSelected] = useState<string>();
-    const extension = platform.lbPlatform === 'fds' ? 'fds' : 'nes';
+    const extension = { fds: 'fds', ps1: 'chd' }[platform.lbPlatform] ?? 'nes';
     const regions = ['USA', 'Europe', 'Japan'];
     const results = preview ? Array.from({ length: 12 }, (_, index) => {
         const region = regions[index % regions.length];
         const revision = index === 1 ? 1 : Math.floor(index / regions.length) + Number(region === 'Europe');
         const name = title + ' (' + region + ')' + (revision ? ' (Rev ' + revision + ')' : '') + '.' + extension;
-        const directory = '/media/fat/games/' + consoleName + '/' + (region === 'Japan' ? 'Japan/' : '');
+        const directory = '/media/fat/games/' + platform.wizzoSystemId + '/' + (region === 'Japan' ? 'Japan/' : '');
         return { name, path: directory + name, system: { id: consoleName, name: consoleName } };
     }).filter(file => file.name.toLowerCase().includes(picker.romSearchQuery.toLowerCase())) : picker.romSearchResults;
     const file = results.find(result => result.path === selected);

@@ -20,7 +20,7 @@ export interface GameWithConsole extends Game {
 }
 
 export type ConsoleKey = 'nes_ntsc' | 'nes_pal' | 'famicom' | 'av_famicom' | 'av_famicom_fds' | 'dendy' | 'fds'
-  | 'snes_us' | 'snes_pal' | 'super_famicom' | 'n64';
+  | 'snes_us' | 'snes_pal' | 'super_famicom' | 'n64' | 'ps1' | 'psone';
 export type SortMode = 'az' | 'za' | 'recent' | 'most' | 'popular' | 'year' | 'title';
 export type TabKey = 'games' | 'favorites' | 'recents' | 'settings';
 export type SheetTab = 'info' | 'library' | 'controls';
@@ -60,6 +60,7 @@ export interface PlatformDef {
   collectionGroup?: ConsoleKey; // Share collection storage with another console
   imageUrl?: string;
   controls?: ConsoleControl[];
+  romGroup?: ConsoleKey;    // Share linked ROMs and their saves with another console
   launchPath?: string;        // Override: launch this file path instead of launchSystem()
   mglConfig?: {
     setname?: string;

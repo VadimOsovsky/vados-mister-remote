@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { launchCollectionGame, loadCollectionSave } from '../src/services/collectionLauncher';
+import { PLATFORMS } from '../src/constants';
 import { appStorage } from '../src/lib/sharedStorage';
-import type { WizzoApi, WizzoPlayingResponse } from '../src/services/wizzoApi';
+import { WizzoApi, type WizzoPlayingResponse } from '../src/services/wizzoApi';
 
 const rom = '/media/fat/games/NES/Mario.nes';
 const playing: WizzoPlayingResponse = { core: 'NES', system: 'NES', systemName: 'NES', game: 'NES/Mario.nes', gameName: 'Mario' };
@@ -93,4 +94,24 @@ test('rejects missing ROM mappings before sending any device commands', async t 
         getPlaying: async () => { assert.fail('No device commands without a mapping'); },
     } as unknown as WizzoApi;
     await assert.rejects(loadCollectionSave(api, 'nes_ntsc', 'game', 0), /No ROM mapping/);
+});
+
+test('PlayStation uses the PSX file search and launches the linked disc through Wizzo', async t => {
+    const disc = '/media/fat/games/PSX/Crash Bandicoot (USA).chd';
+    const requests: { path: string; body: unknown }[] = [];
+    t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+        requests.push({ path: new URL(url).pathname, body: JSON.parse(String(init?.body)) });
+        if (url.endsWith('/games/search')) {
+            return Response.json({ games: [{ name: 'Crash Bandicoot (USA)', path: disc, system: { id: 'PSX', name: 'Playstation' } }] });
+        }
+        return new Response(null, { status: 204 });
+    });
+
+    const api = new WizzoApi('mister');
+    const result = await api.searchGames('Crash Bandicoot', PLATFORMS.psone.wizzoSystemId);
+    await launchCollectionGame(api, 'psone', '1006', result.games[0].path);
+    assert.deepEqual(requests, [
+        { path: '/api/games/search', body: { query: 'Crash Bandicoot', system: 'PSX' } },
+        { path: '/api/games/launch', body: { path: disc } },
+    ]);
 });

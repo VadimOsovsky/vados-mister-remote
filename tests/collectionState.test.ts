@@ -5,7 +5,7 @@ import {
     appStorage, confirmSharedStorageWrites, getSyncStatus, initializeSharedStorage, isSharedStorageReady, setSharedStorageOnline,
     subscribeToSync, subscribeToValues, syncSharedStorage,
 } from '../src/lib/sharedStorage';
-import { addCustomGame, getFavoriteIds, getRomMapping, readActiveConsole, setFavorite } from '../src/lib/storage';
+import { addCustomGame, getFavoriteIds, getGameSaveKey, getRomMapping, readActiveConsole, setFavorite } from '../src/lib/storage';
 import { loadCollectionGames } from '../src/services/launchbox';
 import type { LaunchBoxGame } from '../src/types';
 
@@ -79,10 +79,47 @@ test('all supported consoles can be selected with a legacy inventory and wallet'
     assert.deepEqual(state().collectionIds, ['old-game']);
     assert.equal(await confirmSharedStorageWrites(), true);
 
-    server = { revision: server.revision + 1, values: { ...server.values, active_console: 'ps-one' } };
+    server = { revision: server.revision + 1, values: { ...server.values, active_console: 'unknown-console' } };
     await syncSharedStorage(true);
     assert.equal(readActiveConsole(), null);
     assert.equal(state().activeConsole, 'nes_ntsc');
+});
+
+test('PlayStation and PS one share a catalog, collection and linked disc', async t => {
+    const crash = { id: '1006', title: 'Crash Bandicoot' };
+    const disc = '/media/fat/games/PSX/Crash Bandicoot (USA).chd';
+    let server = { revision: 1, values: { wallet_balance: '30' } as Record<string, string> };
+    const catalogRequests: string[] = [];
+    t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/launchbox/ps1.json')) {
+            catalogRequests.push(url);
+            return Response.json([crash]);
+        }
+        assert.equal(url, '/api/playroom/state');
+        if (init?.method === 'PUT') {
+            const snapshot = JSON.parse(String(init.body)) as typeof server;
+            server = { revision: server.revision + 1, values: snapshot.values };
+        }
+        return Response.json(server);
+    });
+    await initializeSharedStorage();
+    t.after(initializeCollectionState());
+    const state = useCollectionState.getState;
+
+    state().setActiveConsole('psone');
+    assert.equal(state().activeConsole, 'psone');
+    assert.equal(state().purchaseGame(crash.id, 9.99, disc), true);
+    assert.deepEqual(await loadCollectionGames('psone', state().collectionIds, { requireCatalog: true }), [crash]);
+
+    state().setActiveConsole('ps1');
+    assert.deepEqual(state().collectionIds, [crash.id]);
+    assert.deepEqual(await loadCollectionGames('ps1', state().collectionIds, { requireCatalog: true }), [crash]);
+    assert.equal(catalogRequests.length, 1);
+    assert.equal(getRomMapping(crash.id, 'ps1'), disc);
+    assert.equal(getGameSaveKey(crash.id, 'psone'), getGameSaveKey(crash.id, 'ps1'));
+    assert.equal(state().purchaseGame(crash.id, 9.99, disc), false);
+    assert.equal(state().balance, 20.01);
+    assert.equal(await confirmSharedStorageWrites(), true);
 });
 
 test('collection actions publish grouped writes and pick up remote changes', async t => {

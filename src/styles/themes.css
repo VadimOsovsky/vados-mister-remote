@@ -107,6 +107,18 @@ body[class*="theme-"] {
   --stage: #343941;
 }
 
+:is(.app, body).theme-ps1 {
+  --ink: #303044;
+  --paper: #e3e3e9;
+  --card: #f7f7fa;
+  --gold: #c9c4ed;
+  --muted: #605e70;
+  --line: #bdbbc9;
+  --focus: #6861ba;
+  --stage: #3a384e;
+  --stage-highlight: #55516f;
+}
+
 /* Keep the existing component tokens tied to the active palette. */
 .app,
 body[class*="theme-"] {
