@@ -78,6 +78,7 @@
   --press-shadow-color: transparent;
   z-index: 201;
   width: min(100%, 520px);
+  height: min(620px, 85dvh);
   margin-inline: auto;
   border-radius: 24px 24px 0 0;
   background: var(--bg-primary);
@@ -97,7 +98,6 @@
   flex: none;
   gap: 12px;
   padding: 6px var(--console-gutter) 10px;
-  border-bottom: 1px solid var(--console-line);
 }
 
 .console-sheet-title {
@@ -120,13 +120,64 @@
 
 .console-sheet-close svg { width: 18px; height: 18px; }
 
+.console-picker-tabs,
+.console-picker-panel:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.console-picker-tab-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: none;
+  gap: 3px;
+  margin-inline: var(--console-gutter);
+  padding: 3px;
+  border: 1px solid var(--console-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--bg-primary));
+}
+
+.console-picker-tab-list button {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--font-label);
+}
+
+.console-picker-tab-list button[aria-selected="true"] {
+  border-color: var(--console-line);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.console-picker-panel:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
 .console-sheet-body {
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scroll-padding-block: 8px;
   padding: 12px var(--console-gutter) 14px;
+}
+
+.console-picker-empty {
+  display: grid;
+  min-height: 100%;
+  place-content: center;
+  margin: 0;
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .console-picker-section + .console-picker-section { margin-top: 18px; }
@@ -211,6 +262,7 @@
 @media (hover: hover) {
   .console-picker-tile:not([aria-current]):hover,
   .console-sheet-close:hover { background: color-mix(in srgb, var(--console-wash) 45%, var(--card)); }
+  .console-picker-tab-list button:not([aria-selected="true"]):hover { color: var(--ink); }
 }
 
 @media (min-width: 560px) {

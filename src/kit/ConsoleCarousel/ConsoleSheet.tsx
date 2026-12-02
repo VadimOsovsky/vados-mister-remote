@@ -1,9 +1,12 @@
-import type { Ref } from 'react';
+import { useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import * as Tabs from '@radix-ui/react-tabs';
 import { Drawer } from 'vaul';
 import { BottomSheet } from '../BottomSheet';
 import { useCollectionState, usePlatform } from '../../state/collectionState';
-import { CONSOLE_GROUPS, PLATFORMS } from '../../constants';
+import { CONSOLE_GROUPS, CONSOLE_KEYS, PLATFORMS } from '../../constants';
 import { ChevronDownIcon } from '../../lib/icons';
+import { subscribeToValues } from '../../lib/sharedStorage';
+import { getCollectionIds } from '../../lib/storage';
 import { ConsoleControls } from './ConsoleControls';
 import type { ConsoleKey } from '../../types';
 import nesPhoto from '../../assets/consoles/nes.webp';
@@ -84,27 +87,7 @@ export function ConsoleSheet({ open, onOpenChange, onSwitch, onCloseAutoFocus }:
                 </Drawer.Close>
             </header>
 
-            <div className="console-sheet-body" data-vaul-no-drag ref={revealCurrentConsole}>
-                {CONSOLE_GROUPS.map(group => (
-                    <section key={group.id} className="console-picker-section" aria-label={group.name}>
-                        <h3>{group.name}</h3>
-                        <ul className="console-picker-grid" role="list">
-                            {group.consoles.map(key => (
-                                <li key={key}>
-                                    <button type="button" className="console-picker-tile playroom-press"
-                                        aria-current={key === activeConsole || undefined} onClick={() => selectConsole(key)}>
-                                        <ConsoleModel photo={consolePhotos[key]} name={PLATFORMS[key].name} />
-                                        {key === activeConsole && <span className="console-picker-current" aria-hidden="true">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                                                strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
-                                        </span>}
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                ))}
-            </div>
+            <ConsolePickerTabs activeConsole={activeConsole} onSelect={selectConsole} />
 
             {!!platform.controls?.length && <section className="console-sheet-controls" aria-label={`${platform.name} controls`}>
                 <h3>{platform.name} controls</h3>
@@ -112,6 +95,77 @@ export function ConsoleSheet({ open, onOpenChange, onSwitch, onCloseAutoFocus }:
             </section>}
         </BottomSheet>
     );
+}
+
+function getCollectionConsoleKeys() {
+    return CONSOLE_KEYS.filter(key => {
+        const ids = getCollectionIds(key);
+        return Array.isArray(ids) && ids.length > 0;
+    }).join(',');
+}
+
+function ConsolePickerTabs({ activeConsole, onSelect }: {
+    activeConsole: ConsoleKey;
+    onSelect: (key: ConsoleKey) => void;
+}) {
+    const snapshot = useSyncExternalStore(subscribeToValues, getCollectionConsoleKeys);
+    const myConsoles = new Set(snapshot ? snapshot.split(',') : []);
+
+    return (
+        <Tabs.Root className="console-picker-tabs" defaultValue={myConsoles.has(activeConsole) ? 'mine' : 'all'}>
+            <Tabs.List className="console-picker-tab-list" aria-label="Consoles to show" data-vaul-no-drag>
+                <Tabs.Trigger value="mine">My consoles</Tabs.Trigger>
+                <Tabs.Trigger value="all">All consoles</Tabs.Trigger>
+            </Tabs.List>
+            <ConsolePickerPanel value="mine">
+                {myConsoles.size > 0
+                    ? <ConsolePickerGroups activeConsole={activeConsole} onSelect={onSelect} consoles={myConsoles} />
+                    : <p className="console-picker-empty">Add a game to your collection to see its console here.</p>}
+            </ConsolePickerPanel>
+            <ConsolePickerPanel value="all">
+                <ConsolePickerGroups activeConsole={activeConsole} onSelect={onSelect} />
+            </ConsolePickerPanel>
+        </Tabs.Root>
+    );
+}
+
+function ConsolePickerPanel({ value, children }: { value: 'mine' | 'all'; children: ReactNode }) {
+    return (
+        <Tabs.Content value={value} className="console-picker-panel">
+            <div className="console-sheet-body" data-vaul-no-drag ref={revealCurrentConsole}>{children}</div>
+        </Tabs.Content>
+    );
+}
+
+function ConsolePickerGroups({ activeConsole, onSelect, consoles }: {
+    activeConsole: ConsoleKey;
+    onSelect: (key: ConsoleKey) => void;
+    consoles?: ReadonlySet<string>;
+}) {
+    return CONSOLE_GROUPS.map(group => {
+        const models = consoles ? group.consoles.filter(key => consoles.has(key)) : group.consoles;
+        if (!models.length) return null;
+
+        return (
+            <section key={group.id} className="console-picker-section" aria-label={group.name}>
+                <h3>{group.name}</h3>
+                <ul className="console-picker-grid" role="list">
+                    {models.map(key => (
+                        <li key={key}>
+                            <button type="button" className="console-picker-tile playroom-press"
+                                aria-current={key === activeConsole || undefined} onClick={() => onSelect(key)}>
+                                <ConsoleModel photo={consolePhotos[key]} name={PLATFORMS[key].name} />
+                                {key === activeConsole && <span className="console-picker-current" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                                        strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
+                                </span>}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        );
+    });
 }
 
 function revealCurrentConsole(scroller: HTMLDivElement | null) {
