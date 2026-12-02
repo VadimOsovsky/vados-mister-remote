@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PLATFORMS } from '../src/constants';
 import { gameResalePrice, useCollectionState, initializeCollectionState } from '../src/state/collectionState';
 import {
     appStorage, confirmSharedStorageWrites, getSyncStatus, initializeSharedStorage, isSharedStorageReady, setSharedStorageOnline,
     subscribeToSync, subscribeToValues, syncSharedStorage,
 } from '../src/lib/sharedStorage';
 import { addCustomGame, getFavoriteIds, getGameSaveKey, getRomMapping, readActiveConsole, setFavorite } from '../src/lib/storage';
-import { loadCollectionGames } from '../src/services/launchbox';
+import { hasImageInRegions, loadCollectionGames, resolveImages } from '../src/services/launchbox';
 import type { LaunchBoxGame } from '../src/types';
 
 test('all supported consoles can be selected with a legacy inventory and wallet', async t => {
@@ -85,9 +86,14 @@ test('all supported consoles can be selected with a legacy inventory and wallet'
     assert.equal(state().activeConsole, 'nes_ntsc');
 });
 
-test('PlayStation and PS one share a catalog, collection and linked disc', async t => {
-    const crash = { id: '1006', title: 'Crash Bandicoot' };
+test('PlayStation models share a catalog and keep PAL and standard collections separate', async t => {
+    const crash: LaunchBoxGame = {
+        id: '1006', title: 'Crash Bandicoot', year: '', genre: '', desc: '', developer: '',
+        publisher: '', maxPlayers: '', rating: 0, ratingCount: 0,
+        images: { 'North America': { front: 'usa.png' }, Europe: { front: 'europe.png' } },
+    };
     const disc = '/media/fat/games/PSX/Crash Bandicoot (USA).chd';
+    const palDisc = '/media/fat/games/PSX/Crash Bandicoot (Europe).chd';
     let server = { revision: 1, values: { wallet_balance: '30' } as Record<string, string> };
     const catalogRequests: string[] = [];
     t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
@@ -114,11 +120,27 @@ test('PlayStation and PS one share a catalog, collection and linked disc', async
     state().setActiveConsole('ps1');
     assert.deepEqual(state().collectionIds, [crash.id]);
     assert.deepEqual(await loadCollectionGames('ps1', state().collectionIds, { requireCatalog: true }), [crash]);
-    assert.equal(catalogRequests.length, 1);
     assert.equal(getRomMapping(crash.id, 'ps1'), disc);
     assert.equal(getGameSaveKey(crash.id, 'psone'), getGameSaveKey(crash.id, 'ps1'));
     assert.equal(state().purchaseGame(crash.id, 9.99, disc), false);
-    assert.equal(state().balance, 20.01);
+    state().setActiveConsole('psone_pal');
+    assert.deepEqual(state().collectionIds, []);
+    assert.equal(getRomMapping(crash.id, 'psone_pal'), null);
+    assert.equal(state().purchaseGame(crash.id, 9.99, palDisc), true);
+
+    state().setActiveConsole('ps1_pal');
+    assert.deepEqual(await loadCollectionGames('ps1_pal', state().collectionIds, { requireCatalog: true }), [crash]);
+    assert.equal(catalogRequests.length, 1);
+    assert.equal(getRomMapping(crash.id, 'ps1_pal'), palDisc);
+    assert.equal(getRomMapping(crash.id, 'ps1'), disc);
+    assert.equal(getGameSaveKey(crash.id, 'psone_pal'), getGameSaveKey(crash.id, 'ps1_pal'));
+    assert.notEqual(getGameSaveKey(crash.id, 'ps1_pal'), getGameSaveKey(crash.id, 'ps1'));
+    assert.equal(state().balance, 10.02);
+
+    const pal = PLATFORMS.ps1_pal;
+    assert.equal(pal.showFullCatalog, false);
+    assert.equal(resolveImages(crash, pal.imageRegions).front, 'europe.png');
+    assert.equal(hasImageInRegions({ ...crash, images: { 'North America': { front: 'usa.png' } } }, pal.imageRegions), false);
     assert.equal(await confirmSharedStorageWrites(), true);
 });
 

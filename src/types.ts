@@ -20,7 +20,7 @@ export interface GameWithConsole extends Game {
 }
 
 export type ConsoleKey = 'nes_ntsc' | 'nes_pal' | 'famicom' | 'av_famicom' | 'av_famicom_fds' | 'dendy' | 'fds'
-  | 'snes_us' | 'snes_pal' | 'super_famicom' | 'n64' | 'ps1' | 'psone';
+  | 'snes_us' | 'snes_pal' | 'super_famicom' | 'n64' | 'ps1' | 'psone' | 'ps1_pal' | 'psone_pal';
 export type SortMode = 'az' | 'za' | 'recent' | 'most' | 'popular' | 'year' | 'title';
 export type TabKey = 'games' | 'favorites' | 'recents' | 'settings';
 export type SheetTab = 'info' | 'library' | 'controls';

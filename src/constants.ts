@@ -30,6 +30,16 @@ const PS1_PLATFORM = {
   showFullCatalog: true,
   controls: [LAUNCH_CORE, RESET],
 };
+const PS1_PAL_REGIONS = [
+  'Europe', 'United Kingdom', 'Germany', 'France', 'Spain', 'Italy', 'The Netherlands',
+  'Greece', 'Sweden', 'Norway', 'Finland', 'Russia', 'Australia', 'Oceania',
+];
+const PS1_PAL_PLATFORM = {
+  ...PS1_PLATFORM,
+  imageRegions: PS1_PAL_REGIONS,
+  nameRegions: PS1_PAL_REGIONS,
+  showFullCatalog: false,
+};
 
 export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
   nes_ntsc: {
@@ -176,6 +186,16 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     collectionGroup: 'ps1',
     romGroup: 'ps1',
   },
+  ps1_pal: {
+    ...PS1_PAL_PLATFORM,
+    name: 'PlayStation (Fat, PAL)',
+  },
+  psone_pal: {
+    ...PS1_PAL_PLATFORM,
+    name: 'PS one (PAL)',
+    collectionGroup: 'ps1_pal',
+    romGroup: 'ps1_pal',
+  },
 };
 
 // ── DERIVED MAPS (for backward compat) ──
@@ -190,7 +210,7 @@ export const CONSOLE_GROUPS: {
   { id: 'nes', name: 'NES & Famicom', consoles: ['nes_ntsc', 'nes_pal', 'famicom', 'fds', 'av_famicom', 'av_famicom_fds', 'dendy'] },
   { id: 'snes', name: 'Super Nintendo', consoles: ['snes_us', 'snes_pal', 'super_famicom'] },
   { id: 'n64', name: 'Nintendo 64', consoles: ['n64'] },
-  { id: 'playstation', name: 'PlayStation', consoles: ['ps1', 'psone'] },
+  { id: 'playstation', name: 'PlayStation', consoles: ['ps1', 'psone', 'ps1_pal', 'psone_pal'] },
 ];
 export const STARTER_CONSOLE: ConsoleKey = 'nes_ntsc';
 

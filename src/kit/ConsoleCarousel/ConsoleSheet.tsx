@@ -34,6 +34,8 @@ const consolePhotos: Partial<Record<ConsoleKey, string>> = {
     n64: n64Photo,
     ps1: playStationPhoto,
     psone: psOnePhoto,
+    ps1_pal: playStationPhoto,
+    psone_pal: psOnePhoto,
 };
 
 export function ConsoleBadge({ onClick, expanded, buttonRef }: {
