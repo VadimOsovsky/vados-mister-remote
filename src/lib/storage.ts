@@ -1,4 +1,4 @@
-import { appStorage } from './sharedStorage';
+import { appStorage, parseFavoriteIds, queueFavoriteChange } from './sharedStorage';
 import { resolveGameArtwork } from './gameArtwork';
 import type { ConsoleKey, GameOverrides, LaunchBoxGame, SaveSlot, SortMode } from '../types';
 import { CONSOLE_KEYS, PLATFORMS } from '../constants';
@@ -170,19 +170,19 @@ export function removeCollectionId(consoleKey: ConsoleKey, gameId: string): stri
 
 export function getFavoriteIds(consoleKey: ConsoleKey): string[] {
     try {
-        const raw = appStorage.getItem(`favorites_${collectionKey(consoleKey)}`);
-        const ids: unknown = raw ? JSON.parse(raw) : [];
-        return Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : [];
+        return parseFavoriteIds(appStorage.getItem(`favorites_${collectionKey(consoleKey)}`));
     } catch { return []; }
 }
 
 export function setFavorite(consoleKey: ConsoleKey, gameId: string, favorite: boolean): string[] {
+    const key = `favorites_${collectionKey(consoleKey)}`;
+    if (queueFavoriteChange(key, gameId, favorite)) return getFavoriteIds(consoleKey);
     const ids = new Set(getFavoriteIds(consoleKey));
     if (favorite) ids.add(gameId);
     else ids.delete(gameId);
     const updated = [...ids];
     try {
-        appStorage.setItem(`favorites_${collectionKey(consoleKey)}`, JSON.stringify(updated));
+        appStorage.setItem(key, JSON.stringify(updated));
     } catch { /* localStorage unavailable */ }
     return updated;
 }

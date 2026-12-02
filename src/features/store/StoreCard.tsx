@@ -9,11 +9,10 @@ import { useCollectionState } from '../../state/collectionState';
 import { formatGamePrice } from '../../lib/pricing';
 import { StoreHeart } from './StoreHeart';
 
-export function StoreCard({ game, consoleKey, preview, canFavorite, onSelect }: {
+export function StoreCard({ game, consoleKey, preview, onSelect }: {
     game: LaunchBoxGame;
     consoleKey: ConsoleKey;
     preview: boolean;
-    canFavorite: boolean;
     onSelect: (game: LaunchBoxGame, card: HTMLButtonElement) => void;
 }) {
     const platform = PLATFORMS[consoleKey];
@@ -39,7 +38,7 @@ export function StoreCard({ game, consoleKey, preview, canFavorite, onSelect }: 
                 </span>
             </button>
             <button type="button" className="shop-favorite" aria-label={`Favorite ${title}`} aria-pressed={favorite}
-                disabled={!canFavorite} onClick={() => toggleFavorite(game.id)}>
+                onClick={() => toggleFavorite(game.id)}>
                 <StoreHeart filled={favorite} />
             </button>
         </div>

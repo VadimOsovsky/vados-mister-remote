@@ -395,7 +395,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                             <div className="owned-hero-actions">
                                 <GameLanguages game={selectedGame} disabled={!connected || saves.savingSlot || saves.loadingSlot || flippingDisk} onChange={onVersionChange} />
                             <button type="button" className="playroom-button playroom-press owned-favorite"
-                                title={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={favorite} disabled={!connected} onClick={() => toggleFavorite(selectedGame.id)}>
+                                title={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={favorite} onClick={() => toggleFavorite(selectedGame.id)}>
                                 <FavoriteStar filled={favorite} /><span>{favorite ? 'Favorited' : 'Favorite'}</span>
                             </button>
                             </div>

@@ -163,7 +163,7 @@ function StoreProduct({ game, preview, backUrl }: { game: LaunchBoxGame; preview
                     <div className="store-product-heading">
                         <h1>{title}</h1>
                         <button type="button" className="playroom-button playroom-icon-button playroom-press store-favorite-button"
-                            aria-label="Favorite" aria-pressed={favorite} disabled={!available} onClick={() => toggleFavorite(game.id)}>
+                            aria-label="Favorite" aria-pressed={favorite} onClick={() => toggleFavorite(game.id)}>
                             <StoreHeart filled={favorite} />
                         </button>
                     </div>

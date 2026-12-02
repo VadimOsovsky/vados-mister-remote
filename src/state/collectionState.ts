@@ -12,12 +12,15 @@ import { getGamePrice, getResalePrice } from '../lib/pricing';
 
 export const gameResalePrice = (game: LaunchBoxGame) => getResalePrice(getGamePrice(game));
 
+let offlineConsole: ConsoleKey | undefined;
+
 const preserveIds = <T,>(next: T[], previous?: T[]) =>
     previous && next.length === previous.length && next.every((id, index) => id === previous[index])
         ? previous : next;
 
 function readCollection(previous?: ReturnType<typeof readCollectionSnapshot>) {
-    const next = readCollectionSnapshot();
+    if (isSharedStorageReady()) offlineConsole = undefined;
+    const next = readCollectionSnapshot(offlineConsole);
     return {
         ...next,
         collectionIds: preserveIds(next.collectionIds, previous?.collectionIds),
@@ -66,8 +69,13 @@ export const useCollectionState = create<CollectionState>((set, get) => ({
     economyDisabled: false,
     ...emptyFeedback,
     setActiveConsole: key => {
-        if (isSharedStorageReady()) writeActiveConsole(key);
-        else set(readCollectionSnapshot(key));
+        if (isSharedStorageReady()) {
+            offlineConsole = undefined;
+            writeActiveConsole(key);
+        } else {
+            offlineConsole = key;
+            set(readCollectionSnapshot(key));
+        }
     },
     setEconomyDisabled: (disabled: boolean) => {
         writeEconomyDisabled(disabled);
@@ -84,6 +92,7 @@ export const useCollectionState = create<CollectionState>((set, get) => ({
         setFavorite(key, id, !getFavoriteIds(key).includes(id));
     },
     removeFromCollection: (id: string) => batchStorageWrites(() => {
+        if (!isSharedStorageReady()) return;
         const key = get().activeConsole;
         removeCollectionId(key, id);
         setFavorite(key, id, false);
