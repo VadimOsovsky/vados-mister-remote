@@ -73,27 +73,30 @@ body[class*="theme-"] {
   --stage: #544078;
 }
 
+:is(.app, body):is(.theme-snes-pal, .theme-ps1, .theme-psone) {
+  --gold: var(--controller-accent);
+  --controller-tab-active-text: #fff;
+  --controller-tab-active-dot: #ffffff22;
+  --controller-tab-active-edge: #ffffff30;
+  --tab-bar-shadow: #0004;
+}
+
 :is(.app, body).theme-snes-pal {
   --ink: #272727;
   --paper: #ededed;
   --card: #f8f8f8;
-  --gold: var(--snes-yellow);
   --muted: #606060;
   --line: #bcbcbc;
   --focus: #686868;
   --stage: #505050;
   --playroom-punctuation: var(--muted);
-  --snes-yellow: #f7c542;
-  --snes-blue: #5b88e3;
-  --snes-green: #44b775;
-  --snes-red: #e84e55;
-  --snes-tab-blue-active: #2d5298;
-  --snes-tab-green-active: #216047;
-  --snes-tab-red-active: #993345;
-  --snes-tab-active-text: #fff;
-  --snes-tab-active-dot: #ffffff22;
-  --snes-tab-active-edge: #ffffff30;
-  --tab-bar-shadow: #0004;
+  --controller-accent: #f7c542;
+  --controller-secondary: #5b88e3;
+  --controller-green: #44b775;
+  --controller-final: #e84e55;
+  --controller-tab-secondary-active: #2d5298;
+  --controller-tab-green-active: #216047;
+  --controller-tab-final-active: #993345;
 }
 
 :is(.app, body).theme-n64 {
@@ -107,16 +110,35 @@ body[class*="theme-"] {
   --stage: #343941;
 }
 
-:is(.app, body).theme-ps1 {
-  --ink: #303044;
-  --paper: #e3e3e9;
-  --card: #f7f7fa;
-  --gold: #c9c4ed;
-  --muted: #605e70;
-  --line: #bdbbc9;
-  --focus: #6861ba;
-  --stage: #3a384e;
-  --stage-highlight: #55516f;
+:is(.app, body):is(.theme-ps1, .theme-psone) {
+  --ink: #303030;
+  --paper: #b4b4b4;
+  --card: #dedede;
+  --muted: #424242;
+  --line: #919191;
+  --focus: #526cb9;
+  --stage: #353535;
+  --stage-pattern: url('/playroom/playstation-buttons.png');
+  --stage-pattern-size: 480px;
+  --stage-pattern-size-mobile: 420px;
+  --stage-highlight: #484848;
+  --playroom-punctuation: var(--controller-final);
+  --controller-accent: #eda4ca;
+  --controller-secondary: #8fa9f3;
+  --controller-green: #70d7b6;
+  --controller-final: #f48089;
+  --controller-tab-secondary-active: #3a5190;
+  --controller-tab-green-active: #236653;
+  --controller-tab-final-active: #96384a;
+}
+
+:is(.app, body).theme-psone {
+  --paper: #eeeeee;
+  --card: #fafafa;
+  --line: #c5c5c5;
+  --stage: #5a5a5a;
+  --stage-highlight: #6d6d6d;
+  --bg-tab-bar: #454545;
 }
 
 /* Keep the existing component tokens tied to the active palette. */

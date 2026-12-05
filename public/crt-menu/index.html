@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playroom CRT</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: .75rem; background: #0c1415; color: #e8eee8; font: 16px system-ui }
+    canvas { display: block; width: min(96vw, 112dvh, 960px); height: auto; image-rendering: pixelated; touch-action: manipulation }
+    nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem }
+    button { font: inherit; color: inherit; background: #233839; border: 1px solid #58716d; padding: .35rem .65rem; cursor: pointer }
+    button:focus-visible, canvas:focus-visible { outline: 2px solid #ffcc78 }
+    canvas:fullscreen { width: min(100vw, 133.333dvh); height: min(75vw, 100dvh); margin: auto }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  </style>
+</head>
+<body>
+  <canvas width="320" height="240" tabindex="0" aria-label="Game carousel. Use left and right arrows to browse, Enter to select, and Escape to go back."></canvas>
+  <nav aria-label="Preview controls">
+    <button id="prev" aria-label="Previous game">←</button>
+    <button id="next" aria-label="Next game">→</button>
+    <button id="select">Select</button>
+    <button id="back">Back</button>
+    <button id="safe" aria-pressed="false">Safe area</button>
+    <button id="full">Fullscreen</button>
+  </nav>
+  <div class="sr-only" aria-live="polite"></div>
+  <script type="module" src="./menu.js"></script>
+</body>
+</html>

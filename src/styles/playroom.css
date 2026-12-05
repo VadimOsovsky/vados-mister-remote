@@ -195,25 +195,25 @@ button:not(:disabled):is(:active, .is-key-pressed) {
   position: absolute;
   z-index: -1;
   inset: -70px;
-  background-image: url('/playroom/pixel-weave.svg'), linear-gradient(155deg, var(--hero-stage-light), var(--hero-stage));
-  background-size: 352px 352px, cover;
+  background-image: var(--stage-pattern, url('/playroom/pixel-weave.svg')), linear-gradient(155deg, var(--hero-stage-light), var(--hero-stage));
+  background-size: var(--stage-pattern-size, 352px) var(--stage-pattern-size, 352px), cover;
   background-position: 18px 0, center;
   transform: rotate(-7deg) scale(1.06);
 }
 
-.theme-snes-pal .playroom-stage::after {
+:is(.theme-snes-pal, .theme-ps1, .theme-psone) .playroom-stage::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
   height: 4px;
   pointer-events: none;
   background: linear-gradient(to right,
-    var(--snes-yellow) 0 25%, var(--snes-blue) 25% 50%,
-    var(--snes-green) 50% 75%, var(--snes-red) 75% 100%);
+    var(--controller-accent) 0 25%, var(--controller-secondary) 25% 50%,
+    var(--controller-green) 50% 75%, var(--controller-final) 75% 100%);
 }
 
 @media (max-width: 520px) {
-  .playroom-stage::before { background-size: 312px 312px, cover; }
+  .playroom-stage::before { background-size: var(--stage-pattern-size-mobile, 312px) var(--stage-pattern-size-mobile, 312px), cover; }
 }
 :root {
   --font-heading-display: 700 clamp(28px, 7.5vw, 36px)/1.12 var(--font-family-ui);

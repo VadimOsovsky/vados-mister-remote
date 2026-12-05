@@ -20,7 +20,10 @@ const SNES_PLATFORM = {
   mglConfig: SNES_NTSC_MGL,
 };
 
+const COMPACT_COVER_SCALE = 0.85;
+
 const PS1_PLATFORM = {
+  coverScale: COMPACT_COVER_SCALE,
   mediaLabel: 'Disc',
   theme: 'theme-ps1',
   branding: 'PlayStation',
@@ -85,7 +88,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
   fds: {
     name: 'FDS',
     mediaLabel: 'Disk',
-    coverScale: 0.85,
+    coverScale: COMPACT_COVER_SCALE,
     logo: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Family_Computer_Disk_System_logo.png',
     imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Nintendo-Famicom-Disk-System.png/960px-Nintendo-Famicom-Disk-System.png',
     theme: 'theme-famicom',
@@ -116,7 +119,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
   av_famicom_fds: {
     name: 'AV Famicom FDS',
     mediaLabel: 'Disk',
-    coverScale: 0.85,
+    coverScale: COMPACT_COVER_SCALE,
     logo: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Family_Computer_Disk_System_logo.png',
     imageUrl: avFamicomFdsPhoto,
     theme: 'theme-av-famicom',
@@ -183,6 +186,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
   psone: {
     ...PS1_PLATFORM,
     name: 'PS one',
+    theme: 'theme-psone',
     collectionGroup: 'ps1',
     romGroup: 'ps1',
   },
@@ -193,6 +197,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
   psone_pal: {
     ...PS1_PAL_PLATFORM,
     name: 'PS one (PAL)',
+    theme: 'theme-psone',
     collectionGroup: 'ps1_pal',
     romGroup: 'ps1_pal',
   },
