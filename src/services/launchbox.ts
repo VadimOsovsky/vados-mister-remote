@@ -180,10 +180,12 @@ export function hasImageInRegions(
 export function searchGames(
   games: LaunchBoxGame[],
   query: string,
+  additionalTitle?: (game: LaunchBoxGame) => string | undefined,
 ): LaunchBoxGame[] {
   const q = query.toLowerCase();
   return games.filter(
     g => g.title.toLowerCase().includes(q)
+      || additionalTitle?.(g)?.toLowerCase().includes(q)
       || g.genre.toLowerCase().includes(q)
       || (g.alternateNames && Object.values(g.alternateNames).some(
         name => name.toLowerCase().includes(q),

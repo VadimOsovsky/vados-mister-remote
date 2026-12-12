@@ -8,7 +8,7 @@ import { FavoriteBookmark } from './FavoriteBookmark';
 import { LazyImage } from '../../kit/LazyImage';
 import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchbox';
 import { PLATFORMS } from '../../constants';
-import { getGameArtworkLanguage, getGameOverrides, getSaveSlots, getGameSaveKey } from '../../lib/storage';
+import { getSelectedTranslation, getGameOverrides, getSaveSlots, getGameSaveKey } from '../../lib/storage';
 import { getCoverSources } from '../../lib/gameArtwork';
 import { collectionCoverUrl, coverImageCrossOrigin } from '../../services/coverUploads';
 import { getPreviewCover } from './previewCovers';
@@ -41,9 +41,10 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     const playing = useIsGamePlaying(game.id, activeConsole);
     const overrides = getGameOverrides(game.id, activeConsole);
     const images = resolveImages(game, regions);
-    const displayTitle = overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
+    const translation = getSelectedTranslation(game.id, activeConsole);
+    const displayTitle = translation?.title || overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
     const localCover = preview ? getPreviewCover(activeConsole, game.id) : undefined;
-    const [frontSrc, ...fallbacks] = getCoverSources(overrides, getGameArtworkLanguage(game.id, activeConsole), 'boxFrontUrl', 'preview', [
+    const [frontSrc, ...fallbacks] = getCoverSources(overrides, translation?.language ?? 'original', 'boxFrontUrl', 'preview', [
         localCover, images.front ? `${getImageUrl(images.front, 300)}&collection-cover=1` : undefined,
         images.front ? getImageUrl(images.front) : undefined,
     ]).map(collectionCoverUrl);

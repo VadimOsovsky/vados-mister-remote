@@ -306,13 +306,17 @@ export function addBeatenRewardedId(gameId: string): Record<string, true> {
     return map;
 }
 
-export interface RomTranslation { language: string; path: string }
+export interface RomTranslation { language: string; path: string; title?: string }
 interface RomVersions { selected: string | null; translations: RomTranslation[] }
 export function getRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
     try {
         const data = JSON.parse(appStorage.getItem('game_rom_versions_' + gameId + '_' + romStorageConsole(consoleKey)) || '{}');
         const translations: RomTranslation[] = Array.isArray(data.translations) ? data.translations.filter(
             (v: RomTranslation) => typeof v?.language === 'string' && typeof v.path === 'string' && v.path.trim()) : [];
+        for (const translation of translations) {
+            if (typeof translation.title !== 'string' || !translation.title.trim()) delete translation.title;
+            else translation.title = translation.title.trim();
+        }
         return { translations, selected: translations.some(v => v.path === data.selected) ? data.selected : null };
     } catch { return { selected: null, translations: [] }; }
 }
@@ -323,6 +327,16 @@ export function selectRomVersion(gameId: string, consoleKey: ConsoleKey, path: s
     const versions = getRomVersions(gameId, consoleKey);
     if (path !== null && !versions.translations.some(v => v.path === path)) throw new Error('Unknown game version.');
     writeRomVersions(gameId, consoleKey, { ...versions, selected: path });
+}
+export function setTranslationTitle(gameId: string, consoleKey: ConsoleKey, path: string, title: string, originalTitle: string) {
+    const versions = getRomVersions(gameId, consoleKey);
+    const translation = versions.translations.find(v => v.path === path);
+    if (!translation) return;
+    const value = title.trim();
+    const nextTitle = value && value !== originalTitle.trim() ? value : undefined;
+    if (translation.title === nextTitle) return;
+    translation.title = nextTitle;
+    writeRomVersions(gameId, consoleKey, versions);
 }
 export function addRomTranslation(gameId: string, consoleKey: ConsoleKey, language: string, path: string) {
     const versions = getRomVersions(gameId, consoleKey);
@@ -368,12 +382,21 @@ export function getGameSaveKey(gameId: string, consoleKey: ConsoleKey): string {
     return path ? getTranslationGameSaveKey(gameId, consoleKey, path) : getOriginalGameSaveKey(gameId, consoleKey);
 }
 
-export function getGameArtworkLanguage(gameId: string, consoleKey: ConsoleKey): string {
+export function getSelectedTranslation(gameId: string, consoleKey: ConsoleKey) {
     const versions = getRomVersions(gameId, consoleKey);
-    return versions.translations.find(version => version.path === versions.selected)?.language ?? 'original';
+    return versions.translations.find(version => version.path === versions.selected);
+}
+
+export function getGameArtworkLanguage(gameId: string, consoleKey: ConsoleKey): string {
+    return getSelectedTranslation(gameId, consoleKey)?.language ?? 'original';
 }
 
 export function getDisplayGameOverrides(gameId: string, consoleKey: ConsoleKey): GameOverrides {
     const overrides = getGameOverrides(gameId, consoleKey);
-    return { ...overrides, ...resolveGameArtwork(overrides, getGameArtworkLanguage(gameId, consoleKey)) };
+    const translation = getSelectedTranslation(gameId, consoleKey);
+    return {
+        ...overrides,
+        ...resolveGameArtwork(overrides, translation?.language ?? 'original'),
+        ...(translation?.title && { title: translation.title }),
+    };
 }

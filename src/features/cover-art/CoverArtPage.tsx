@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { useCollection } from '../../hooks/useCollection';
 import { useCollectionState, usePlatform } from '../../state/collectionState';
-import { getGameArtworkLanguage, getGameOverrides } from '../../lib/storage';
+import { getSelectedTranslation, getGameOverrides } from '../../lib/storage';
 import { getCoverSources, resolveGameArtwork } from '../../lib/gameArtwork';
 import {
     getImageUrl,
@@ -32,7 +32,8 @@ export function CoverArtPage() {
                 .filter((game) => game.id === gameId)
                 .map((game) => {
                     const overrides = getGameOverrides(game.id, consoleKey);
-                    const language = getGameArtworkLanguage(game.id, consoleKey);
+                    const translation = getSelectedTranslation(game.id, consoleKey);
+                    const language = translation?.language ?? 'original';
                     const images = resolveImages(game, platform.imageRegions);
                     const screenshot = resolveScreenshots(game)[0];
                     const clearLogo =
@@ -41,7 +42,7 @@ export function CoverArtPage() {
                             (image) => image.clearLogo,
                         )?.clearLogo;
                     const title =
-                        overrides.title ||
+                        translation?.title || overrides.title ||
                         resolveTitle(game, platform.nameRegions);
                     return {
                         id: consoleKey + ':' + game.id,

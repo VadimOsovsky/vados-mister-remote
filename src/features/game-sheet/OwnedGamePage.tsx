@@ -18,7 +18,7 @@ import type { WizzoGameSearchResult } from '../../services/wizzoApi';
 import { captureScreenshot } from '../../services/misterScreenshots';
 import { BackArrowIcon, FlipDiskIcon, FileIcon, PencilIcon, PlayIcon, ResetIcon, TrophyIcon } from '../../lib/icons';
 import { getImageUrl, resolveImages, resolveScreenshots, resolveTitle } from '../../services/launchbox';
-import { getGameArtworkLanguage, getGameOverrides, deleteGameOverrides, getRomMapping, isSaveSlotScreenshot, removeCustomGame, setRomMapping } from '../../lib/storage';
+import { getSelectedTranslation, getGameOverrides, deleteGameOverrides, getRomMapping, isSaveSlotScreenshot, removeCustomGame, setRomMapping } from '../../lib/storage';
 import { readCheatSelection } from '../../services/gameCheats';
 import { launchCollectionGame } from '../../services/collectionLauncher';
 import { isRomPlaying } from '../../services/nowPlaying';
@@ -140,32 +140,28 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const regions = platform.imageRegions;
     const images = resolveImages(selectedGame, regions);
     const overrides = getGameOverrides(selectedGame.id, activeConsole);
-    const gameArtworkLanguage = getGameArtworkLanguage(selectedGame.id, activeConsole);
-    const [artworkLanguage, setArtworkLanguage] = useState(gameArtworkLanguage);
-    const artworkLanguages = Object.entries(overrides.artworkByLanguage ?? {}).filter(([, value]) => Object.values(value).some(Boolean)).map(([language]) => language);
-    if (overrides.webManualUrl?.trim() && gameArtworkLanguage !== 'original' && !artworkLanguages.includes(gameArtworkLanguage)) {
-        artworkLanguages.push(gameArtworkLanguage);
-    }
-    const libraryLanguage = artworkLanguages.includes(artworkLanguage) ? artworkLanguage : 'original';
-    const libraryArtwork = resolveGameArtwork(overrides, libraryLanguage);
-    const manualUrl = resolveGameManualUrl(overrides, libraryLanguage);
+    const translation = getSelectedTranslation(selectedGame.id, activeConsole);
+    const gameArtworkLanguage = translation?.language ?? 'original';
+    const libraryArtwork = resolveGameArtwork(overrides, gameArtworkLanguage);
+    const manualUrl = resolveGameManualUrl(overrides, gameArtworkLanguage);
     const favorite = favoriteIds.includes(selectedGame.id);
     const preview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === '1';
-    function coverSources(language: string, cover: CoverKey, version: 'preview' | 'full') {
+    function coverSources(cover: CoverKey, version: 'preview' | 'full') {
         const image = cover === 'boxFrontUrl' ? images.front : images.back;
         const local = preview && cover === 'boxFrontUrl' ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
-        return getCoverSources(overrides, language, cover, version, [local,
+        return getCoverSources(overrides, gameArtworkLanguage, cover, version, [local,
             image ? getImageUrl(image, version === 'preview' ? 300 : undefined) : undefined,
             image ? getImageUrl(image, version === 'full' ? 300 : undefined) : undefined,
         ]);
     }
-    const [front, ...frontFallbacks] = coverSources(gameArtworkLanguage, 'boxFrontUrl', 'full');
-    const [frontPreview, ...frontPreviewFallbacks] = coverSources(gameArtworkLanguage, 'boxFrontUrl', 'preview');
+    const [front, ...frontFallbacks] = coverSources('boxFrontUrl', 'full');
+    const [frontPreview, ...frontPreviewFallbacks] = coverSources('boxFrontUrl', 'preview');
     const boxFront = preview && activeConsole === 'nes_ntsc' && selectedGame.id === '112'
         ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
     const previewScreenshot = preview && getPreviewScreenshot(selectedGame.id);
     const screenshots = previewScreenshot ? [previewScreenshot] : resolveScreenshots(selectedGame).map(path => getImageUrl(path));
-    const displayTitle = overrides.title || resolveTitle(selectedGame, platform.nameRegions);
+    const originalTitle = overrides.title || resolveTitle(selectedGame, platform.nameRegions);
+    const displayTitle = translation?.title || originalTitle;
     const library = [
         { title: 'Front cover', caption: 'The face of your collection', cover: 'boxFrontUrl', kind: 'front' },
         { title: 'Back cover', caption: 'One more side to the story', cover: 'boxBackUrl', kind: 'back' },
@@ -174,8 +170,8 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     ] as const;
     const libraryImages = library.map(item => ({
         ...item,
-        previewSources: 'cover' in item ? coverSources(libraryLanguage, item.cover, 'preview') : item.src ? [item.src] : [],
-        fullSources: 'cover' in item ? coverSources(libraryLanguage, item.cover, 'full') : item.src ? [item.src] : [],
+        previewSources: 'cover' in item ? coverSources(item.cover, 'preview') : item.src ? [item.src] : [],
+        fullSources: 'cover' in item ? coverSources(item.cover, 'full') : item.src ? [item.src] : [],
     }));
     const slides = libraryImages.flatMap(({ fullSources: [src, ...fallbackSrcs] }) => src ? [{ src, fallbackSrcs }] : []);
     const used = saves.saveSlots.filter(Boolean).length;
@@ -450,14 +446,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                     </Tabs.Content>
                     <Tabs.Content value="library" className="owned-panel">
                         <p className="owned-eyebrow">The little details</p>
-                        <div className="artwork-library-heading"><h2>In your collection</h2>
-                            {artworkLanguages.length > 0 && <label className="artwork-library-language">Materials
-                                <select value={libraryLanguage} onChange={event => { setArtworkLanguage(event.target.value); setGalleryIndex(null); }}>
-                                    <option value="original">Original</option>
-                                    {artworkLanguages.map(language => <option key={language} value={language}>{language}</option>)}
-                                </select>
-                            </label>}
-                        </div>
+                        <h2>In your collection</h2>
                         <div className="owned-library">
                             {libraryImages.map(({ title, caption, previewSources: [src, ...fallbacks], kind }, index) => {
                                 const content = <>
@@ -494,7 +483,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                         </div>
                     </Tabs.Content>
                     <Tabs.Content value="controls" className="owned-panel">
-                        <OwnedGameSaves gameId={selectedGame.id} title={selectedGame.title} saves={saves} previewScreenshot={previewScreenshot || undefined} />
+                        <OwnedGameSaves gameId={selectedGame.id} title={displayTitle} saves={saves} previewScreenshot={previewScreenshot || undefined} />
                     </Tabs.Content>
                     <Tabs.Content value="cheats" className="owned-panel">
                         {activeTab === 'cheats' && (connected ? <OwnedGameCheats gameId={selectedGame.id} consoleKey={activeConsole} onLink={() => edit('rom')} /> : <p>Connect MiSTer to manage cheats.</p>)}

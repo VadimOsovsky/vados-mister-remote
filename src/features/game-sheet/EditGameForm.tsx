@@ -4,7 +4,8 @@ import type { WizzoGameSearchResult } from '../../services/wizzoApi';
 import { usePlatform } from '../../state/collectionState';
 import { useMisterState } from '../../state/misterState';
 import { SearchIcon, TrashIcon } from '../../lib/icons';
-import { getGameArtworkLanguage, getGameOverrides, setGameOverrides, getOriginalRomMapping, setRomMapping } from '../../lib/storage';
+import { batchStorageWrites } from '../../lib/sharedStorage';
+import { getSelectedTranslation, setTranslationTitle, getGameOverrides, setGameOverrides, getOriginalRomMapping, setRomMapping } from '../../lib/storage';
 import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchbox';
 import { PLATFORMS } from '../../constants';
 import { GameArtworkEditor } from './GameArtworkEditor';
@@ -26,6 +27,7 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
         boxFrontUrl: images.front ? getImageUrl(images.front) : undefined,
         boxBackUrl: images.back ? getImageUrl(images.back) : undefined,
     };
+    const [translation] = useState(() => isNew ? undefined : getSelectedTranslation(game.id, activeConsole));
     const [draft, setDraft] = useState<GameOverrides>(() => {
         if (isNew) return getGameOverrides(game.id, activeConsole);
         const overrides = getGameOverrides(game.id, activeConsole);
@@ -35,6 +37,7 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
             romName: overrides.romName || getOriginalRomMapping(game.id, activeConsole)?.split('/').pop() || undefined,
         };
     });
+    const [localizedTitle, setLocalizedTitle] = useState(translation?.title ?? draft.title ?? '');
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [uploadingArtwork, setUploadingArtwork] = useState(false);
 
@@ -128,7 +131,10 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
             ...defaultCovers,
             romName: getOriginalRomMapping(game.id, activeConsole)?.split('/').pop() || undefined,
         };
-        setGameOverrides(game.id, activeConsole, cleanGameOverrides(draft, defaults));
+        batchStorageWrites(() => {
+            if (translation) setTranslationTitle(game.id, activeConsole, translation.path, localizedTitle, draft.title ?? '');
+            setGameOverrides(game.id, activeConsole, cleanGameOverrides(draft, defaults));
+        });
         onSave();
     }
 
@@ -146,13 +152,13 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
                 <div className="edit-game-section">
                     <div className="edit-game-section-title">Game Info</div>
                     <label className="edit-game-field">
-                        <span className="edit-game-label">Title</span>
+                        <span className="edit-game-label">Title{translation && ` (${translation.language})`}</span>
                         <input
                             className="edit-game-input edit-game-input-title"
                             type="text"
-                            placeholder="Game title"
-                            value={draft.title ?? ''}
-                            onChange={e => set('title', e.target.value)}
+                            placeholder={translation ? draft.title : "Game title"}
+                            value={translation ? localizedTitle : draft.title ?? ''}
+                            onChange={e => translation ? setLocalizedTitle(e.target.value) : set('title', e.target.value)}
                         />
                     </label>
                     <div className="edit-game-field rom-autocomplete" ref={romFieldRef}>
@@ -189,7 +195,7 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
                     </div>
                 </div>
 
-                <GameArtworkEditor draft={draft} defaultCovers={defaultCovers} mediaLabel={platform.mediaLabel} initialLanguage={isNew ? 'original' : getGameArtworkLanguage(game.id, activeConsole)} uploading={uploadingArtwork} onUploadingChange={setUploadingArtwork} onWebManualChange={value => set('webManualUrl', value)} onChange={(language, key, value) => {
+                <GameArtworkEditor draft={draft} defaultCovers={defaultCovers} mediaLabel={platform.mediaLabel} initialLanguage={translation?.language ?? 'original'} uploading={uploadingArtwork} onUploadingChange={setUploadingArtwork} onWebManualChange={value => set('webManualUrl', value)} onChange={(language, key, value) => {
                     if (language === 'original') set(key, value);
                     else setDraft(previous => ({ ...previous, artworkByLanguage: {
                         ...previous.artworkByLanguage,

@@ -23,9 +23,6 @@
 .artwork-url-row input { min-width: 0; flex: 1; }
 .artwork-clear { display: grid; place-items: center; flex: 0 0 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 20px; }
 .artwork-manual-link { margin-top: 12px; }
-.artwork-library-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.artwork-library-language { display: flex; align-items: center; gap: 8px; font: var(--font-caption); color: var(--muted); }
-.artwork-library-language select { max-width: 190px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); font: var(--font-filter); }
 /* Only the fields scroll; keep the sheet header and actions fixed when a field gains focus. */
 .sheet.add-game-sheet,
 .add-game-sheet .sheet-content,

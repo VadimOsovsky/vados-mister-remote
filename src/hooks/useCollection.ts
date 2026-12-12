@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import type { ConsoleKey, LaunchBoxGame } from '../types';
 import { loadCollectionGames, searchGames } from '../services/launchbox';
 import { useCollectionState } from '../state/collectionState';
+import { getSelectedTranslation } from '../lib/storage';
 import { getRecentGames } from '../lib/recentGames';
 import { readCollectionGameCache, writeCollectionGameCache } from '../lib/collectionGameCache';
 import { PLATFORMS } from '../constants';
@@ -38,7 +39,8 @@ export function useCollection(activeConsole: ConsoleKey) {
         return () => { cancelled = true; };
     }, [activeConsole, displayedIds, preview]);
 
-    const filteredGames = useMemo(() => search ? searchGames(games, search) : games, [games, search]);
+    const filteredGames = useMemo(() => search ? searchGames(games, search,
+        game => getSelectedTranslation(game.id, activeConsole)?.title) : games, [games, search, activeConsole]);
 
     const history = getRecentGames(activeConsole);
     let recentGames = history.flatMap(entry => {
