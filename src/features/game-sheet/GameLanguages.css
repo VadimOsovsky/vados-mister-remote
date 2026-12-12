@@ -1,7 +1,6 @@
 .game-language-trigger { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--card) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--stage) 75%, transparent); color: var(--card); font: var(--font-label-section); }
 .game-language-trigger > svg { flex: none; width: 20px; height: 20px; }
-.game-language-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.game-language-trigger > .game-language-chevron { width: 14px; height: 14px; opacity: .8; }
+.game-language-active { padding: 4px 8px; border-radius: 8px; background: var(--ink); color: var(--card); font: var(--font-caption); }
 .game-language-overlay { position: fixed; inset: 0; z-index: 200; background: #0b1329a8; backdrop-filter: blur(6px); }
 .bottom-sheet.game-language-sheet { z-index: 201; max-width: 600px; margin-inline: auto; border: 2px solid var(--ink); border-bottom: 0; border-radius: 24px 24px 0 0; background: var(--paper); color: var(--ink); }
 .game-language-handle { flex: none; margin: 12px auto 4px; background: var(--line) !important; }
@@ -12,14 +11,15 @@
 .game-language-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 22px var(--sheet-bottom-padding); }
 .game-language-versions { display: grid; gap: 10px; }
 .game-language-version-row { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-.game-language-version-row:has(.game-language-version[aria-pressed=true]) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: color-mix(in srgb, var(--gold) 14%, var(--card)); }
+button.game-language-version-row.game-language-version { background: var(--card); border: 1px solid var(--line); }
+.game-language-version-row:has(.game-language-active), button.game-language-version-row[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: color-mix(in srgb, var(--gold) 14%, var(--card)); }
 .game-language-version { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 70px; padding: 12px 14px; border: 0; border-radius: 13px; background: transparent; color: var(--ink); text-align: left; }
 .game-language-remove { display: grid; place-items: center; flex: 0 0 44px; height: 44px; margin-inline-end: 6px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .game-language-remove svg { width: 18px; height: 18px; }
 .game-language-remove:enabled:hover { background: var(--paper); color: var(--ink); }
 .game-language-remove:disabled { opacity: .5; }
 .game-language-check { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; font: var(--font-label); }
-.game-language-version[aria-pressed=true] .game-language-check { border-color: var(--ink); background: var(--ink); color: var(--card); }
+[aria-pressed=true] .game-language-check { border-color: var(--ink); background: var(--ink); color: var(--card); }
 .game-language-version-info { display: grid; gap: 5px; min-width: 0; flex: 1; }
 .game-language-version-info strong { font: var(--font-label); }
 .game-language-version-info small { overflow-wrap: anywhere; color: var(--muted); font: var(--font-caption); }

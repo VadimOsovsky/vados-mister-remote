@@ -65,11 +65,16 @@ test('front and back covers prefer the requested version and fall back within th
     assert.deepEqual(cleanGameOverrides(artwork), artwork);
 });
 
-test('collection thumbnails mark uploaded artwork without changing external URLs', () => {
+test('collection previews mark external images without changing the signed network request', () => {
     const upload = '/api/playroom/artwork/' + 'a'.repeat(64) + '.webp';
     assert.equal(collectionCoverUrl(upload), upload + '?collection-cover=1');
     const signedLink = 'https://example.org/cover.webp?signature=abc';
-    assert.equal(collectionCoverUrl(signedLink), signedLink);
+    const marked = collectionCoverUrl(signedLink);
+    assert.equal(marked, signedLink + '#collection-cover');
+    assert.equal(collectionCoverUrl(marked), marked);
+    assert.equal(marked.split('#')[0], signedLink);
+    assert.equal(collectionCoverUrl('data:image/png;base64,abc'), 'data:image/png;base64,abc');
+    assert.equal(collectionCoverUrl('https://example.org/art.svg#front'), 'https://example.org/art.svg#front');
 });
 
 test('web manual is saved once for the game alongside independent localized PDFs', () => {

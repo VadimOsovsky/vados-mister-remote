@@ -244,3 +244,5 @@ export const BackArrowIcon = (
         <path d="m10 6-6 6 6 6M4 12h16" />
     </svg>
 );
+
+export const LanguageIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h12M9 3v2M5 5c0 6 5 10 8 11M13 5c0 6-5 10-9 12M14 21l4-10 4 10M15.5 17h5" /></svg>;

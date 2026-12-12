@@ -18,12 +18,12 @@ import type { WizzoGameSearchResult } from '../../services/wizzoApi';
 import { captureScreenshot } from '../../services/misterScreenshots';
 import { BackArrowIcon, FlipDiskIcon, FileIcon, PencilIcon, PlayIcon, ResetIcon, TrophyIcon } from '../../lib/icons';
 import { getImageUrl, resolveImages, resolveScreenshots, resolveTitle } from '../../services/launchbox';
-import { getSelectedTranslation, getGameOverrides, deleteGameOverrides, getRomMapping, isSaveSlotScreenshot, removeCustomGame, setRomMapping } from '../../lib/storage';
+import { getShelfLanguage, getSelectedTranslation, getGameOverrides, deleteGameOverrides, getRomMapping, isSaveSlotScreenshot, removeCustomGame, setRomMapping } from '../../lib/storage';
 import { readCheatSelection } from '../../services/gameCheats';
 import { launchCollectionGame } from '../../services/collectionLauncher';
 import { isRomPlaying } from '../../services/nowPlaying';
 import { getCoverSources, resolveGameArtwork, resolveGameManualUrl, type CoverKey } from '../../lib/gameArtwork';
-import { coverImageCrossOrigin } from '../../services/coverUploads';
+import { collectionCoverUrl, coverImageCrossOrigin } from '../../services/coverUploads';
 import { EditGameForm } from './EditGameForm';
 import { StoreRomDialog } from '../store/StoreRomDialog';
 import { GameLanguages } from './GameLanguages';
@@ -76,7 +76,8 @@ function readScreenshotGallery(value: string | null): GameScreenshotGallery {
 export function OwnedGamePage(props: { selectedGame: LaunchBoxGame; onClose: () => void }) {
     const [revision, setRevision] = useState(0);
     const activeConsole = useCollectionState(state => state.activeConsole);
-    return <OwnedGameContent key={activeConsole + props.selectedGame.id + '_' + revision} {...props}
+    const language = useSyncExternalStore(subscribeToValues, () => getShelfLanguage(activeConsole));
+    return <OwnedGameContent key={activeConsole + props.selectedGame.id + '_' + language + '_' + revision} {...props}
         onVersionChange={() => setRevision(value => value + 1)} />;
 }
 function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
@@ -149,10 +150,11 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     function coverSources(cover: CoverKey, version: 'preview' | 'full') {
         const image = cover === 'boxFrontUrl' ? images.front : images.back;
         const local = preview && cover === 'boxFrontUrl' ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
-        return getCoverSources(overrides, gameArtworkLanguage, cover, version, [local,
+        const sources = getCoverSources(overrides, gameArtworkLanguage, cover, version, [local,
             image ? getImageUrl(image, version === 'preview' ? 300 : undefined) : undefined,
             image ? getImageUrl(image, version === 'full' ? 300 : undefined) : undefined,
         ]);
+        return cover === 'boxFrontUrl' && version === 'preview' ? sources.map(collectionCoverUrl) : sources;
     }
     const [front, ...frontFallbacks] = coverSources('boxFrontUrl', 'full');
     const [frontPreview, ...frontPreviewFallbacks] = coverSources('boxFrontUrl', 'preview');

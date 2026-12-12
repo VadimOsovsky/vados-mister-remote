@@ -308,7 +308,16 @@ export function addBeatenRewardedId(gameId: string): Record<string, true> {
 
 export interface RomTranslation { language: string; path: string; title?: string }
 interface RomVersions { selected: string | null; translations: RomTranslation[] }
-export function getRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
+export function getShelfLanguage(consoleKey: ConsoleKey) {
+    return appStorage.getItem('shelf_language_' + romStorageConsole(consoleKey));
+}
+
+export function setShelfLanguage(consoleKey: ConsoleKey, language: string) {
+    appStorage.setItem('shelf_language_' + romStorageConsole(consoleKey), language);
+}
+
+// Keep legacy per-game choices intact until a shelf preference is set.
+function readRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
     try {
         const data = JSON.parse(appStorage.getItem('game_rom_versions_' + gameId + '_' + romStorageConsole(consoleKey)) || '{}');
         const translations: RomTranslation[] = Array.isArray(data.translations) ? data.translations.filter(
@@ -323,13 +332,29 @@ export function getRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersi
 function writeRomVersions(gameId: string, consoleKey: ConsoleKey, versions: RomVersions) {
     appStorage.setItem('game_rom_versions_' + gameId + '_' + romStorageConsole(consoleKey), JSON.stringify(versions));
 }
-export function selectRomVersion(gameId: string, consoleKey: ConsoleKey, path: string | null) {
-    const versions = getRomVersions(gameId, consoleKey);
-    if (path !== null && !versions.translations.some(v => v.path === path)) throw new Error('Unknown game version.');
-    writeRomVersions(gameId, consoleKey, { ...versions, selected: path });
+export function getRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
+    const versions = readRomVersions(gameId, consoleKey);
+    const language = getShelfLanguage(consoleKey);
+    if (!language) return versions;
+    const match = language === 'original' ? undefined : versions.translations.find(v => v.language === language);
+    return { ...versions, selected: match?.path ?? null };
 }
+
+export function getShelfLanguages(ids: string[], consoleKey: ConsoleKey) {
+    const counts = new Map<string, number>();
+    let hasLegacySelection = false;
+    for (const id of ids) {
+        const { translations, selected } = readRomVersions(id, consoleKey);
+        if (selected) hasLegacySelection = true;
+        for (const language of new Set(translations.map(v => v.language))) {
+            counts.set(language, (counts.get(language) ?? 0) + 1);
+        }
+    }
+    return { counts, hasLegacySelection };
+}
+
 export function setTranslationTitle(gameId: string, consoleKey: ConsoleKey, path: string, title: string, originalTitle: string) {
-    const versions = getRomVersions(gameId, consoleKey);
+    const versions = readRomVersions(gameId, consoleKey);
     const translation = versions.translations.find(v => v.path === path);
     if (!translation) return;
     const value = title.trim();
@@ -339,7 +364,7 @@ export function setTranslationTitle(gameId: string, consoleKey: ConsoleKey, path
     writeRomVersions(gameId, consoleKey, versions);
 }
 export function addRomTranslation(gameId: string, consoleKey: ConsoleKey, language: string, path: string) {
-    const versions = getRomVersions(gameId, consoleKey);
+    const versions = readRomVersions(gameId, consoleKey);
     if (!language.trim() || !path.trim()) throw new Error('Choose a language and a ROM.');
     if (path === getOriginalRomMapping(gameId, consoleKey) || versions.translations.some(v => v.path === path)) {
         throw new Error('This ROM is already linked. Choose a different file.');
@@ -349,10 +374,11 @@ export function addRomTranslation(gameId: string, consoleKey: ConsoleKey, langua
     if (existing.some(value => value && filename(value) === filename(path))) {
         throw new Error('Use a distinct filename for each translation so MiSTer keeps saves separate.');
     }
+    if (versions.translations.some(v => v.language === language.trim())) throw new Error('This language is already linked.');
     writeRomVersions(gameId, consoleKey, { ...versions, translations: [...versions.translations, { language: language.trim(), path }] });
 }
 export function removeRomTranslation(gameId: string, consoleKey: ConsoleKey, path: string) {
-    const versions = getRomVersions(gameId, consoleKey);
+    const versions = readRomVersions(gameId, consoleKey);
     const translations = versions.translations.filter(version => version.path !== path);
     if (translations.length === versions.translations.length) return;
     writeRomVersions(gameId, consoleKey, {

@@ -52,6 +52,7 @@ def read_collection():
     for game in stored(values, f"custom_games_{CONSOLE}", []):
         games[str(game["id"])] = game
     paths = stored(values, "rom_mappings", {})
+    language = values.get("shelf_language_" + CONSOLE)
     result = []
     for game_id in dict.fromkeys(map(str, ids)):
         key = f"{game_id}_{CONSOLE}"
@@ -60,11 +61,12 @@ def read_collection():
         versions = stored(values, "game_rom_versions_" + key, {})
         selected = next((
             item for item in versions.get("translations", [])
-            if item.get("path") and item["path"] == versions.get("selected")
-            and isinstance(item.get("language"), str)
+            if item.get("path") and isinstance(item.get("language"), str)
+            and (item["path"] == versions.get("selected") if not language
+                 else language != "original" and item["language"] == language)
         ), {})
         path = selected.get("path") or paths.get(key)
-        title = overrides.get("title") or metadata.get("title") or (Path(path).stem if path else game_id)
+        title = selected.get("title") or overrides.get("title") or metadata.get("title") or (Path(path).stem if path else game_id)
         result.append({
             "Code": game_id, "Name": title, "Players": str(metadata.get("maxPlayers", "1")),
             "path": path, "covers": cover_sources(metadata, overrides, selected.get("language", "original")),

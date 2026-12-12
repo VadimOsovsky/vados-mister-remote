@@ -135,7 +135,7 @@
   border-radius: 10px; background: transparent; color: var(--card); font: var(--font-label-section);
 }
 .owned-hero-actions > .game-language-trigger { width: 44px; height: 44px; padding: 0; justify-content: center; flex: none; }
-.owned-hero-actions .game-language-trigger > span, .owned-hero-actions .game-language-chevron, .owned-hero-actions .owned-favorite > span { display: none; }
+.owned-hero-actions .owned-favorite > span { display: none; }
 .owned-favorite svg { width: 20px; height: 20px; }
 .owned-game-hero .owned-favorite[aria-pressed='true'] { background: var(--card); color: var(--ink); }
 @media (max-width: 600px) {

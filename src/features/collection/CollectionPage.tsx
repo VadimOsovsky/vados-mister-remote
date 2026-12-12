@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { PlusIcon } from '../../lib/icons';
 import { PlayroomConsoleHeader } from '../../kit/PlayroomConsoleHeader';
 import { SearchBar } from './SearchBar';
+import { ShelfLanguage } from './ShelfLanguage';
 import { FavoriteStar } from './FavoriteBookmark';
 import { GameGrid } from './GameGrid';
 import { RecentlyPlayed } from './RecentlyPlayed';
@@ -22,7 +23,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     const platform = usePlatform();
     const beatenIds = useCollectionState(state => state.beatenIds);
     const favoriteIds = useCollectionState(state => state.favoriteIds);
-    const { recentGames, mockRecent, loading, loadError, preview, search, setSearch, filteredGames } = useCollection(activeConsole);
+    const { language, games, recentGames, mockRecent, loading, loadError, preview, search, setSearch, filteredGames } = useCollection(activeConsole);
     const writable = useMisterWritable() || preview;
     const completedGames = filteredGames.filter(game => beatenIds.includes(game.id));
     const favoriteGames = filteredGames.filter(game => favoriteIds.includes(game.id));
@@ -49,7 +50,8 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
                 )}
                 <div className="shelf-tools">
                     <div className="shelf-heading">
-                        <h1>All games on your shelf</h1>
+                        <h1>Your shelf</h1>
+                        <ShelfLanguage key={activeConsole} games={games} consoleKey={activeConsole} preference={language} writable={writable} />
                     </div>
                     <div className="shelf-search-row">
                         <SearchBar value={search} onChange={setSearch} />

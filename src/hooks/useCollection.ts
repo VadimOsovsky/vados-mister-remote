@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import type { ConsoleKey, LaunchBoxGame } from '../types';
 import { loadCollectionGames, searchGames } from '../services/launchbox';
 import { useCollectionState } from '../state/collectionState';
-import { getSelectedTranslation } from '../lib/storage';
+import { subscribeToValues } from '../lib/sharedStorage';
+import { getSelectedTranslation, getShelfLanguage } from '../lib/storage';
 import { getRecentGames } from '../lib/recentGames';
 import { readCollectionGameCache, writeCollectionGameCache } from '../lib/collectionGameCache';
 import { PLATFORMS } from '../constants';
@@ -39,8 +40,10 @@ export function useCollection(activeConsole: ConsoleKey) {
         return () => { cancelled = true; };
     }, [activeConsole, displayedIds, preview]);
 
+    const language = useSyncExternalStore(subscribeToValues, () => getShelfLanguage(activeConsole));
     const filteredGames = useMemo(() => search ? searchGames(games, search,
-        game => getSelectedTranslation(game.id, activeConsole)?.title) : games, [games, search, activeConsole]);
+        language === 'original' ? undefined : game => getSelectedTranslation(game.id, activeConsole)?.title)
+        : games, [games, search, activeConsole, language]);
 
     const history = getRecentGames(activeConsole);
     let recentGames = history.flatMap(entry => {
@@ -63,5 +66,5 @@ export function useCollection(activeConsole: ConsoleKey) {
         });
     }
 
-    return { recentGames, mockRecent, loading, loadError, preview, search, setSearch, filteredGames };
+    return { language, games, recentGames, mockRecent, loading, loadError, preview, search, setSearch, filteredGames };
 }

@@ -79,9 +79,29 @@
 }
 
 .shelf-heading h1 {
+  margin: 0;
   font: var(--font-heading-page);
   letter-spacing: -.4px;
 }
+
+.shelf-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 55%;
+  padding: 8px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: var(--font-filter);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.shelf-language svg { width: 20px; height: 20px; flex: none; }
+.shelf-language svg:last-child { width: 14px; }
+.shelf-language span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.shelf-language-note { margin: 0 0 16px; font: var(--font-field); }
 
 .shelf-search-row {
   display: flex;

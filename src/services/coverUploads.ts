@@ -11,7 +11,10 @@ export function coverImageUrl(value: string) {
 }
 
 export function collectionCoverUrl(src: string) {
-    return isUploadedCover(src) || isRemoteUploadedCover(src) ? `${src}?collection-cover=1` : src;
+    if (isUploadedCover(src) || isRemoteUploadedCover(src)) return `${src}?collection-cover=1`;
+    // The worker sees the fragment, but the CDN receives the exact signed URL.
+    if (!/^https?:\/\//i.test(src) || src.includes('#')) return src;
+    return `${src}#collection-cover`;
 }
 
 function isRemoteUploadedCover(src: string) {

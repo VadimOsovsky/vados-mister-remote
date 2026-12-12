@@ -28,15 +28,17 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       // Pages runs over HTTPS. Keep retiring stale workers on the local HTTP build.
       selfDestroying: !process.env.VITE_PAGES_BASE,
+      registerType: 'autoUpdate',
       workbox: {
         cleanupOutdatedCaches: true,
         globPatterns: ['index.html', 'assets/**/*.{js,css,webp,png}', 'pwa-*.png', 'apple-touch-icon.png', 'favicon.png'],
         runtimeCaching: [
           {
-            urlPattern: ({ request, url }) => request.destination === 'image' &&
-              url.searchParams.get('collection-cover') === '1' && (
-                url.origin === 'https://wsrv.nl' || /^\/api\/playroom\/artwork\/[a-f0-9]{64}\.webp$/.test(url.pathname)
-              ),
+            urlPattern: ({ request, url }) => request.destination === 'image' && (
+              url.hash === '#collection-cover' ||
+              (url.searchParams.get('collection-cover') === '1' &&
+                /^\/api\/playroom\/artwork\/[a-f0-9]{64}\.webp$/.test(url.pathname))
+            ),
             handler: 'CacheFirst',
             options: {
               cacheName: 'collection-cover-previews',

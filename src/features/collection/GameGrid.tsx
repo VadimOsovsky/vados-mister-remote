@@ -45,7 +45,7 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     const displayTitle = translation?.title || overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
     const localCover = preview ? getPreviewCover(activeConsole, game.id) : undefined;
     const [frontSrc, ...fallbacks] = getCoverSources(overrides, translation?.language ?? 'original', 'boxFrontUrl', 'preview', [
-        localCover, images.front ? `${getImageUrl(images.front, 300)}&collection-cover=1` : undefined,
+        localCover, images.front ? getImageUrl(images.front, 300) : undefined,
         images.front ? getImageUrl(images.front) : undefined,
     ]).map(collectionCoverUrl);
     const coverScale = PLATFORMS[activeConsole].coverScale;
@@ -53,7 +53,7 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     const playerCount = game.maxPlayers.trim();
     const isBeaten = beatenIds.includes(game.id) || (preview && game.id === '112');
     return (
-        <button type="button" aria-label={`${recent ? `Open ${displayTitle}` : displayTitle}${isBeaten ? ' · Completed' : ''}${playing ? ' · Now playing' : ''}`} aria-pressed={recent?.selected}
+        <button type="button" aria-label={`${recent ? `Open ${displayTitle}` : displayTitle}${translation ? ' \u00b7 ' + translation.language : ''}${isBeaten ? ' · Completed' : ''}${playing ? ' · Now playing' : ''}`} aria-pressed={recent?.selected}
             className={`game-card${isBeaten ? ' beaten' : ''}`}
             onClick={() => onSelect(game)}
         >
@@ -78,7 +78,7 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
             </span>
             <span className="card-badge">
                 <span className="card-title">{displayTitle}</span>
-                <span className="card-year">{recent ? recent.time : [game.year, game.publisher].filter(Boolean).join(' · ')}</span>
+                <span className="card-year">{translation && <b>{translation.language} &middot; </b>}{recent ? recent.time : [game.year, game.publisher].filter(Boolean).join(' · ')}</span>
             </span>
         </button>
     );
