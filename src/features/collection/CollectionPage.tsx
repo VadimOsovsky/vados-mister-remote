@@ -3,7 +3,7 @@ import { useCollectionState, usePlatform } from '../../state/collectionState';
 import { useMisterWritable } from '../../state/misterState';
 import { useCollection } from '../../hooks/useCollection';
 import { useNavigate } from 'react-router';
-import { PlusIcon } from '../../lib/icons';
+import { DiskIcon, PlusIcon } from '../../lib/icons';
 import { PlayroomConsoleHeader } from '../../kit/PlayroomConsoleHeader';
 import { SearchBar } from './SearchBar';
 import { ShelfLanguage } from './ShelfLanguage';
@@ -32,6 +32,17 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     const isFiltered = Boolean(search) || filter !== 'all';
     const scrollRef = useRef<HTMLDivElement>(null);
     const [addSheetOpen, setAddSheetOpen] = useState(false);
+    const [showMedia, setShowMedia] = useState(() => {
+        try { return localStorage.getItem('playroom.shelfView') === 'media'; }
+        catch { return false; }
+    });
+    const viewAction = showMedia ? 'Show boxes' : `Show ${platform.mediaLabel.toLowerCase()}s`;
+
+    function toggleView() {
+        setShowMedia(!showMedia);
+        try { localStorage.setItem('playroom.shelfView', showMedia ? 'boxes' : 'media'); }
+        catch { /* The view still works when storage is disabled. */ }
+    }
 
     function switchConsole(key: ConsoleKey) {
         setActiveConsole(key);
@@ -45,13 +56,25 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
 
             <div className="page-scroll" ref={scrollRef}>
                 {!loading && recentGames.length > 0 && (
-                    <RecentlyPlayed key={activeConsole} games={recentGames} consoleKey={activeConsole}
+                    <RecentlyPlayed key={activeConsole} games={recentGames} consoleKey={activeConsole} showMedia={showMedia}
                         preview={preview} mock={mockRecent} onSelect={onSelectGame} onHistoryChange={() => setHistoryVersion(version => version + 1)} />
                 )}
                 <div className="shelf-tools">
                     <div className="shelf-heading">
                         <h1>Your shelf</h1>
-                        <ShelfLanguage key={activeConsole} games={games} consoleKey={activeConsole} preference={language} writable={writable} />
+                        <div className="shelf-actions">
+                            <button type="button" className="shelf-view playroom-press" onClick={toggleView}
+                                aria-label={viewAction} title={viewAction}>
+                                {showMedia ? <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 5 8 2h12v17l-4 3H4zM4 5h12l4-3M16 5v17M7 9h6" />
+                                </svg> : platform.mediaLabel === 'Disc' ? <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="12" r="2.5" /><path d="m6 11 1-3 3-2m4 12 3-2 1-3" />
+                                </svg> : platform.mediaLabel === 'Disk' ? DiskIcon : <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 4h18v13h-2v3H5v-3H3zM7 4v9h10V4M8 17h8" />
+                                </svg>}
+                            </button>
+                            <ShelfLanguage key={activeConsole} games={games} consoleKey={activeConsole} preference={language} writable={writable} />
+                        </div>
                     </div>
                     <div className="shelf-search-row">
                         <SearchBar value={search} onChange={setSearch} />
@@ -91,7 +114,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
                         </section>
                     )
                 )}
-                <GameGrid games={displayedGames} regions={platform.imageRegions} activeConsole={activeConsole}
+                <GameGrid games={displayedGames} regions={platform.imageRegions} activeConsole={activeConsole} showMedia={showMedia}
                     onSelect={onSelectGame} scrollRef={scrollRef} preview={preview} />
             </div>
 

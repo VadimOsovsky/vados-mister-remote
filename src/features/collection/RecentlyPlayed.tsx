@@ -25,7 +25,8 @@ function formatLaunchTime(timestamp: number) {
     return relativeTime.format(-Math.floor(minutes / 60), 'hour');
 }
 
-export function RecentlyPlayed({ games, consoleKey, preview, mock, onSelect, onHistoryChange }: {
+export function RecentlyPlayed({ games, consoleKey, preview, mock, onSelect, onHistoryChange, showMedia }: {
+    showMedia: boolean;
     games: { game: LaunchBoxGame; launchedAt: number }[];
     consoleKey: ConsoleKey;
     preview: boolean;
@@ -101,7 +102,7 @@ export function RecentlyPlayed({ games, consoleKey, preview, mock, onSelect, onH
                     const isSelected = game.id === selected.game.id;
                     return (
                         <SwiperSlide key={game.id} className="recent-card" data-selected={isSelected}>
-                            <GameCard game={game} regions={platform.imageRegions} activeConsole={consoleKey}
+                            <GameCard game={game} regions={platform.imageRegions} activeConsole={consoleKey} showMedia={showMedia}
                                 onSelect={onSelect} preview={preview} recent={{
                                     selected: isSelected,
                                     mockSaves: mock ? [2, 1, 3][index] : undefined,

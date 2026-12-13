@@ -10,7 +10,7 @@ import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchb
 import { PLATFORMS } from '../../constants';
 import { getSelectedTranslation, getGameOverrides, getSaveSlots, getGameSaveKey } from '../../lib/storage';
 import { getCoverSources } from '../../lib/gameArtwork';
-import { collectionCoverUrl, coverImageCrossOrigin } from '../../services/coverUploads';
+import { collectionCoverUrl, coverImageCrossOrigin, coverImageUrl } from '../../services/coverUploads';
 import { getPreviewCover } from './previewCovers';
 import './GameGrid.css';
 
@@ -28,7 +28,8 @@ function getShelfColumns() {
     return index === -1 ? 6 : index + 2;
 }
 
-export function GameCard({ game, regions, activeConsole, onSelect, preview, recent }: {
+export function GameCard({ game, regions, activeConsole, onSelect, preview, recent, showMedia }: {
+    showMedia?: boolean;
     game: LaunchBoxGame;
     regions: string[];
     activeConsole: ConsoleKey;
@@ -44,11 +45,21 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     const translation = getSelectedTranslation(game.id, activeConsole);
     const displayTitle = translation?.title || overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
     const localCover = preview ? getPreviewCover(activeConsole, game.id) : undefined;
-    const [frontSrc, ...fallbacks] = getCoverSources(overrides, translation?.language ?? 'original', 'boxFrontUrl', 'preview', [
+    const covers = getCoverSources(overrides, translation?.language ?? 'original', 'boxFrontUrl', 'preview', [
         localCover, images.front ? getImageUrl(images.front, 300) : undefined,
         images.front ? getImageUrl(images.front) : undefined,
     ]).map(collectionCoverUrl);
-    const coverScale = PLATFORMS[activeConsole].coverScale;
+    const media: string[] = [];
+    if (showMedia) {
+        const localized = translation && overrides.artworkByLanguage?.[translation.language]?.cartridgeUrl;
+        const file = regions.map(region => game.images[region]?.media).find(Boolean)
+            ?? Object.values(game.images).find(item => item.media)?.media;
+        if (localized?.trim()) media.push(coverImageUrl(localized.trim()));
+        if (overrides.cartridgeUrl?.trim()) media.push(coverImageUrl(overrides.cartridgeUrl.trim()));
+        if (file) media.push(getImageUrl(file, 300), getImageUrl(file));
+    }
+    const [frontSrc, ...fallbacks] = [...media, ...covers];
+    const coverScale = media.length ? undefined : PLATFORMS[activeConsole].coverScale;
     const slots = getSaveSlots(getGameSaveKey(game.id, activeConsole));
     const playerCount = game.maxPlayers.trim();
     const isBeaten = beatenIds.includes(game.id) || (preview && game.id === '112');
@@ -59,7 +70,7 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
         >
             <span className="card-frame">
                 <span className="card-art-wrap">
-                    <LazyImage src={frontSrc} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt="" className="card-art"
+                    <LazyImage src={frontSrc} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt="" className={media.length ? 'card-art card-media' : 'card-art'}
                         style={coverScale === undefined ? undefined : { scale: coverScale }} />
                     {favoriteIds.includes(game.id) && <FavoriteBookmark />}
                     {isBeaten && <span className="card-beaten" aria-hidden="true">
@@ -84,7 +95,8 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     );
 }
 
-export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, renderStoreCard, preview, restore }: {
+export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, renderStoreCard, preview, restore, showMedia }: {
+    showMedia?: boolean;
     games: LaunchBoxGame[];
     regions: string[];
     activeConsole: ConsoleKey;
@@ -189,6 +201,7 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
                             if (renderStoreCard) return renderStoreCard(game);
                             return (
                                 <GameCard
+                                    showMedia={showMedia}
                                     key={game.id}
                                     game={game}
                                     regions={regions}

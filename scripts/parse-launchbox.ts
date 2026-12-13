@@ -23,7 +23,7 @@ const PLATFORM_MAP: Record<string, string> = {
   'Nintendo Famicom Disk System': 'fds',
 };
 
-const WANTED_IMAGE_TYPES = new Set(['Box - Front', 'Box - Back', 'Screenshot - Gameplay', 'Clear Logo']);
+const WANTED_IMAGE_TYPES = new Set(['Box - Front', 'Box - Back', 'Cart - Front', 'Disc', 'Screenshot - Gameplay', 'Clear Logo']);
 
 interface RawGame {
   DatabaseID: string;
@@ -54,6 +54,7 @@ interface RawGameAlternateName {
 }
 
 interface RegionImages {
+  media?: string;
   front?: string;
   back?: string;
   screenshot?: string;
@@ -271,6 +272,7 @@ async function buildOutput(games: Map<string, RawGame>, images: RawGameImage[], 
       const region = img.Region || 'Unknown';
       if (!imgMap[region]) imgMap[region] = {};
       if (img.Type === 'Box - Front' && !imgMap[region].front) imgMap[region].front = img.FileName;
+      else if ((img.Type === 'Cart - Front' || img.Type === 'Disc') && !imgMap[region].media) imgMap[region].media = img.FileName;
       else if (img.Type === 'Box - Back' && !imgMap[region].back) imgMap[region].back = img.FileName;
       else if (img.Type === 'Clear Logo' && !imgMap[region].clearLogo) imgMap[region].clearLogo = img.FileName;
       else if (img.Type === 'Screenshot - Gameplay' && !imgMap[region].screenshot) imgMap[region].screenshot = img.FileName;

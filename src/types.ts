@@ -72,6 +72,7 @@ export interface PlatformDef {
 
 // ── LAUNCHBOX ──
 export interface LaunchBoxImages {
+  media?: string;
   front?: string;
   back?: string;
   screenshot?: string;
