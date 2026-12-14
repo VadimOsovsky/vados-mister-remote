@@ -1,3 +1,4 @@
+import { queueGamePreviews } from '../../services/shelfPreviews';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConsoleKey, GameArtwork, GameOverrides, LaunchBoxGame } from '../../types';
 import type { WizzoGameSearchResult } from '../../services/wizzoApi';
@@ -9,7 +10,7 @@ import { getSelectedTranslation, setTranslationTitle, getGameOverrides, setGameO
 import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchbox';
 import { PLATFORMS } from '../../constants';
 import { GameArtworkEditor } from './GameArtworkEditor';
-import { cleanGameOverrides } from '../../lib/gameArtwork';
+import { cleanGameOverrides, refreshShelfPreviews } from '../../lib/gameArtwork';
 import './EditGameForm.css';
 
 export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, onDelete, isNew, initialField }: {
@@ -122,6 +123,7 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
         if (titleMissing || uploadingArtwork) return;
         if (isNew) {
             setGameOverrides(game.id, activeConsole, cleanGameOverrides(draft));
+            queueGamePreviews(game, regions, getGameOverrides(game.id, activeConsole));
             onSave();
             return;
         }
@@ -133,8 +135,11 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
         };
         batchStorageWrites(() => {
             if (translation) setTranslationTitle(game.id, activeConsole, translation.path, localizedTitle, draft.title ?? '');
-            setGameOverrides(game.id, activeConsole, cleanGameOverrides(draft, defaults));
+            const updated = cleanGameOverrides(draft);
+            refreshShelfPreviews(updated, getGameOverrides(game.id, activeConsole));
+            setGameOverrides(game.id, activeConsole, cleanGameOverrides(updated, defaults));
         });
+        queueGamePreviews(game, regions, getGameOverrides(game.id, activeConsole));
         onSave();
     }
 

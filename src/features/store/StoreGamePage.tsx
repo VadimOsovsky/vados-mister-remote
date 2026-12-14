@@ -1,3 +1,5 @@
+import { queueGamePreviews } from '../../services/shelfPreviews';
+import { getGameOverrides } from '../../lib/storage';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { PhotoViewer } from '../../kit/PhotoViewer';
@@ -107,6 +109,7 @@ function StoreProduct({ game, preview, backUrl }: { game: LaunchBoxGame; preview
             return false;
         }
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        queueGamePreviews(game, platform.imageRegions, getGameOverrides(game.id, activeConsole));
         setPurchased(economyDisabled ? 'addition' : 'purchase');
         return true;
     }, !preview && writable);

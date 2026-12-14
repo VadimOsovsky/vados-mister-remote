@@ -1,3 +1,5 @@
+import { useShelfPreview } from '../../hooks/useShelfPreview';
+import { shelfSources } from '../../services/shelfPreviews';
 import { TrophyIcon } from '../../lib/icons';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -6,11 +8,10 @@ import { useCollectionState } from '../../state/collectionState';
 import { useIsGamePlaying } from '../../state/misterState';
 import { FavoriteBookmark } from './FavoriteBookmark';
 import { LazyImage } from '../../kit/LazyImage';
-import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchbox';
+import { resolveTitle } from '../../services/launchbox';
 import { PLATFORMS } from '../../constants';
 import { getSelectedTranslation, getGameOverrides, getSaveSlots, getGameSaveKey } from '../../lib/storage';
-import { getCoverSources } from '../../lib/gameArtwork';
-import { collectionCoverUrl, coverImageCrossOrigin, coverImageUrl, isUploadedCover } from '../../services/coverUploads';
+import { coverImageCrossOrigin } from '../../services/coverUploads';
 import { getPreviewCover } from './previewCovers';
 import './GameGrid.css';
 
@@ -51,27 +52,15 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     const favoriteIds = useCollectionState(state => state.favoriteIds);
     const playing = useIsGamePlaying(game.id, activeConsole);
     const overrides = getGameOverrides(game.id, activeConsole);
-    const images = resolveImages(game, regions);
     const translation = getSelectedTranslation(game.id, activeConsole);
     const displayTitle = translation?.title || overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
     const localCover = preview ? getPreviewCover(activeConsole, game.id) : undefined;
     const language = translation?.language ?? 'original';
-    const covers = getCoverSources(overrides, language, 'boxFrontUrl', 'preview', [
-        localCover, images.front ? getImageUrl(images.front, 300) : undefined,
-        images.front ? getImageUrl(images.front) : undefined,
-    ]).map(collectionCoverUrl);
-    const media = getCoverSources(overrides, language, 'cartridgeUrl', 'preview').map(collectionCoverUrl);
-    if (showMedia) {
-        const file = regions.map(region => game.images[region]?.media).find(Boolean)
-            ?? Object.values(game.images).find(item => item.media)?.media;
-        if (file) media.push(collectionCoverUrl(getImageUrl(file, 300)), collectionCoverUrl(getImageUrl(file)));
-    }
-    const displayMedia = showMedia && media.length > 0;
-    const [frontSrc, ...fallbacks] = displayMedia ? [...media, ...covers] : covers;
-    // Warm only explicit MiSTer previews, never a full-size or external fallback.
-    const previewKey = displayMedia ? 'boxFrontPreviewUrl' : 'cartridgePreviewUrl';
-    const otherPreview = (translation && overrides.artworkByLanguage?.[language]?.[previewKey]) || overrides[previewKey];
-    const alternate = otherPreview && isUploadedCover(otherPreview) ? collectionCoverUrl(coverImageUrl(otherPreview)) : undefined;
+    const front = useShelfPreview(shelfSources(game, regions, overrides, language, 'boxFrontUrl', localCover), !!preview);
+    const media = useShelfPreview(shelfSources(game, regions, overrides, language, 'cartridgeUrl'), !!preview);
+    const displayMedia = showMedia && media.urls.length > 0;
+    const [frontSrc, ...fallbacks] = displayMedia ? [...media.urls, ...front.urls] : front.urls;
+    const alternate = displayMedia ? front.preview : media.preview;
     const coverScale = displayMedia ? undefined : PLATFORMS[activeConsole].coverScale;
     const slots = getSaveSlots(getGameSaveKey(game.id, activeConsole));
     const playerCount = game.maxPlayers.trim();
@@ -86,7 +75,7 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
                     <LazyImage src={frontSrc} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt="" className={displayMedia ? 'card-art card-media' : 'card-art'}
                         priority={frontSrc?.endsWith('?collection-cover=1')}
                         style={coverScale === undefined ? undefined : { scale: coverScale }} />
-                    {alternate && alternate === (displayMedia ? covers[0] : media[0]) && alternate !== frontSrc && (
+                    {alternate && alternate !== frontSrc && (
                         <img hidden alt="" crossOrigin={coverImageCrossOrigin(alternate)} fetchPriority="low" src={alternate} />
                     )}
                     {favoriteIds.includes(game.id) && <FavoriteBookmark />}

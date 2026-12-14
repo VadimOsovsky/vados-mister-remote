@@ -64,6 +64,7 @@ export function subscribeToSync(listener: () => void) {
 }
 
 export const getSyncStatus = () => status;
+export const canCacheArtwork = () => Boolean(sharedEnabled && isSharedStorageReady() && status !== 'conflict');
 export const isSharedStorageReady = () => !sharedEnabled || (online && fresh && status !== 'offline' && !pendingWalletVisits().length);
 export const hasSharedSnapshot = () => Boolean(confirmed ?? readCache());
 
@@ -335,6 +336,8 @@ export async function syncSharedStorage(refresh = false) {
                     const sameWalletChange = values.wallet_balance !== base.wallet_balance &&
                         values.wallet_balance === latest.values.wallet_balance;
                     for (const key of edits) {
+                        // Concurrent encoders may produce different valid files for the same source.
+                        if (key.startsWith('artwork_preview:') && latest.values[key]) continue;
                         const collectionChanged = key.startsWith('collection_');
                         // Two different transactions can produce the same wallet balance.
                         if (latest.values[key] !== values[key] && (latest.values[key] !== base[key] || (sameWalletChange && collectionChanged))) {

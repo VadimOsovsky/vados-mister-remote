@@ -22,10 +22,11 @@ function isRemoteUploadedCover(src: string) {
 }
 
 export function coverImageCrossOrigin(src: string) {
-    return isRemoteUploadedCover(src.replace(/\?collection-cover=1$/, '')) ? 'anonymous' as const : undefined;
+    return src.startsWith('https://wsrv.nl/') || isRemoteUploadedCover(src.replace(/\?collection-cover=1$/, ''))
+        ? 'anonymous' as const : undefined;
 }
 
-export async function uploadCover(file: File, version: 'preview' | 'full') {
+export async function uploadCover(file: Blob, version: 'preview' | 'full') {
     let image: Blob;
     try {
         const bitmap = await createImageBitmap(file);
@@ -49,6 +50,10 @@ export async function uploadCover(file: File, version: 'preview' | 'full') {
         throw new Error('Could not open this image. Try a JPEG, PNG, or WebP file.');
     }
 
+    return uploadWebp(image);
+}
+
+export async function uploadWebp(image: Blob) {
     try {
         const response = await fetch(apiOrigin + route, {
             method: 'POST', body: image, signal: AbortSignal.timeout(20000),

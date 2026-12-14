@@ -1,5 +1,5 @@
 import type { GameArtwork, GameOverrides } from '../types';
-import { coverImageUrl } from '../services/coverUploads';
+import { coverImageUrl, isUploadedCover } from '../services/coverUploads';
 
 export const COVER_KEYS = {
     boxFrontUrl: 'boxFrontPreviewUrl',
@@ -8,6 +8,24 @@ export const COVER_KEYS = {
 } as const;
 
 export type CoverKey = keyof typeof COVER_KEYS;
+
+/** Replacing an original also retires its old local thumbnail. Keep a newly chosen preview. */
+export function refreshShelfPreviews(draft: GameOverrides, previous: GameOverrides) {
+    function refresh(next: GameArtwork, old?: GameArtwork) {
+        if (!old) return;
+        for (const key of ['boxFrontUrl', 'cartridgeUrl'] as const) {
+            const preview = COVER_KEYS[key];
+            const path = next[preview];
+            if (next[key] && next[key] !== old[key] && path && path === old[preview] && isUploadedCover(path)) {
+                delete next[preview];
+            }
+        }
+    }
+    refresh(draft, previous);
+    for (const [language, artwork] of Object.entries(draft.artworkByLanguage ?? {})) {
+        refresh(artwork, previous.artworkByLanguage?.[language]);
+    }
+}
 
 export const ARTWORK_KEYS = ['boxFrontUrl', 'boxFrontPreviewUrl', 'boxBackUrl', 'boxBackPreviewUrl', 'cartridgeUrl', 'cartridgePreviewUrl', 'manualPhotoUrl', 'manualUrl'] as const;
 

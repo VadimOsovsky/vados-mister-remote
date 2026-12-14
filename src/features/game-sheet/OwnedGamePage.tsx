@@ -1,3 +1,5 @@
+import { useShelfPreview } from '../../hooks/useShelfPreview';
+import { mediaFile, shelfSources } from '../../services/shelfPreviews';
 import { Link } from 'react-router';
 import { appStorage, getSyncStatus, isSharedStorageReady, subscribeToValues, syncSharedStorage } from '../../lib/sharedStorage';
 import { FavoriteStar } from '../collection/FavoriteBookmark';
@@ -23,7 +25,7 @@ import { readCheatSelection } from '../../services/gameCheats';
 import { launchCollectionGame } from '../../services/collectionLauncher';
 import { isRomPlaying } from '../../services/nowPlaying';
 import { getCoverSources, resolveGameArtwork, resolveGameManualUrl, type CoverKey } from '../../lib/gameArtwork';
-import { collectionCoverUrl, coverImageCrossOrigin } from '../../services/coverUploads';
+import { coverImageCrossOrigin } from '../../services/coverUploads';
 import { EditGameForm } from './EditGameForm';
 import { StoreRomDialog } from '../store/StoreRomDialog';
 import { GameLanguages } from './GameLanguages';
@@ -147,18 +149,21 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const manualUrl = resolveGameManualUrl(overrides, gameArtworkLanguage);
     const favorite = favoriteIds.includes(selectedGame.id);
     const preview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === '1';
+    const localFront = preview ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
+    const frontShelf = useShelfPreview(shelfSources(selectedGame, regions, overrides, gameArtworkLanguage, 'boxFrontUrl', localFront), preview);
+    const mediaShelf = useShelfPreview(shelfSources(selectedGame, regions, overrides, gameArtworkLanguage, 'cartridgeUrl'), preview);
     function coverSources(cover: CoverKey, version: 'preview' | 'full') {
+        if (cover === 'boxFrontUrl' && version === 'preview') return frontShelf.urls;
         if (cover === 'cartridgeUrl') {
-            const sources = getCoverSources(overrides, gameArtworkLanguage, cover, version);
-            return version === 'preview' ? sources.map(collectionCoverUrl) : sources;
+            if (version === 'preview') return mediaShelf.urls;
+            const file = mediaFile(selectedGame, regions);
+            return getCoverSources(overrides, gameArtworkLanguage, cover, version, [file && getImageUrl(file)]);
         }
         const image = cover === 'boxFrontUrl' ? images.front : images.back;
-        const local = preview && cover === 'boxFrontUrl' ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
-        const sources = getCoverSources(overrides, gameArtworkLanguage, cover, version, [local,
+        return getCoverSources(overrides, gameArtworkLanguage, cover, version, [cover === 'boxFrontUrl' ? localFront : undefined,
             image ? getImageUrl(image, version === 'preview' ? 300 : undefined) : undefined,
             image ? getImageUrl(image, version === 'full' ? 300 : undefined) : undefined,
         ]);
-        return cover === 'boxFrontUrl' && version === 'preview' ? sources.map(collectionCoverUrl) : sources;
     }
     const [front, ...frontFallbacks] = coverSources('boxFrontUrl', 'full');
     const [frontPreview, ...frontPreviewFallbacks] = coverSources('boxFrontUrl', 'preview');
