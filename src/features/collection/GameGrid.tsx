@@ -10,7 +10,7 @@ import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchb
 import { PLATFORMS } from '../../constants';
 import { getSelectedTranslation, getGameOverrides, getSaveSlots, getGameSaveKey } from '../../lib/storage';
 import { getCoverSources } from '../../lib/gameArtwork';
-import { collectionCoverUrl, coverImageCrossOrigin } from '../../services/coverUploads';
+import { collectionCoverUrl, coverImageCrossOrigin, coverImageUrl, isUploadedCover } from '../../services/coverUploads';
 import { getPreviewCover } from './previewCovers';
 import './GameGrid.css';
 
@@ -55,19 +55,24 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     const translation = getSelectedTranslation(game.id, activeConsole);
     const displayTitle = translation?.title || overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
     const localCover = preview ? getPreviewCover(activeConsole, game.id) : undefined;
-    const covers = getCoverSources(overrides, translation?.language ?? 'original', 'boxFrontUrl', 'preview', [
+    const language = translation?.language ?? 'original';
+    const covers = getCoverSources(overrides, language, 'boxFrontUrl', 'preview', [
         localCover, images.front ? getImageUrl(images.front, 300) : undefined,
         images.front ? getImageUrl(images.front) : undefined,
     ]).map(collectionCoverUrl);
-    const media: string[] = [];
+    const media = getCoverSources(overrides, language, 'cartridgeUrl', 'preview').map(collectionCoverUrl);
     if (showMedia) {
         const file = regions.map(region => game.images[region]?.media).find(Boolean)
             ?? Object.values(game.images).find(item => item.media)?.media;
-        media.push(...getCoverSources(overrides, translation?.language ?? 'original', 'cartridgeUrl', 'preview',
-            file ? [getImageUrl(file, 300), getImageUrl(file)] : []).map(collectionCoverUrl));
+        if (file) media.push(collectionCoverUrl(getImageUrl(file, 300)), collectionCoverUrl(getImageUrl(file)));
     }
-    const [frontSrc, ...fallbacks] = [...media, ...covers];
-    const coverScale = media.length ? undefined : PLATFORMS[activeConsole].coverScale;
+    const displayMedia = showMedia && media.length > 0;
+    const [frontSrc, ...fallbacks] = displayMedia ? [...media, ...covers] : covers;
+    // Warm only explicit MiSTer previews, never a full-size or external fallback.
+    const previewKey = displayMedia ? 'boxFrontPreviewUrl' : 'cartridgePreviewUrl';
+    const otherPreview = (translation && overrides.artworkByLanguage?.[language]?.[previewKey]) || overrides[previewKey];
+    const alternate = otherPreview && isUploadedCover(otherPreview) ? collectionCoverUrl(coverImageUrl(otherPreview)) : undefined;
+    const coverScale = displayMedia ? undefined : PLATFORMS[activeConsole].coverScale;
     const slots = getSaveSlots(getGameSaveKey(game.id, activeConsole));
     const playerCount = game.maxPlayers.trim();
     const isBeaten = beatenIds.includes(game.id) || (preview && game.id === '112');
@@ -78,8 +83,12 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
         >
             <span className="card-frame">
                 <span className="card-art-wrap">
-                    <LazyImage src={frontSrc} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt="" className={media.length ? 'card-art card-media' : 'card-art'}
+                    <LazyImage src={frontSrc} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt="" className={displayMedia ? 'card-art card-media' : 'card-art'}
+                        priority={frontSrc?.endsWith('?collection-cover=1')}
                         style={coverScale === undefined ? undefined : { scale: coverScale }} />
+                    {alternate && alternate === (displayMedia ? covers[0] : media[0]) && alternate !== frontSrc && (
+                        <img hidden alt="" crossOrigin={coverImageCrossOrigin(alternate)} fetchPriority="low" src={alternate} />
+                    )}
                     {favoriteIds.includes(game.id) && <FavoriteBookmark />}
                     {isBeaten && <span className="card-beaten" aria-hidden="true">
                         {TrophyIcon}

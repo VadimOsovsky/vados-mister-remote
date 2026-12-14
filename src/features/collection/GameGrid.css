@@ -158,6 +158,7 @@
 }
 
 .collection-page .card-art {
+  transition: none;
   position: absolute;
   inset: 0;
   margin: auto;

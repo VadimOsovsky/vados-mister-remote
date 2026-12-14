@@ -30,7 +30,7 @@ export async function uploadCover(file: File, version: 'preview' | 'full') {
     try {
         const bitmap = await createImageBitmap(file);
         try {
-            const maxSide = version === 'preview' ? 480 : 3200;
+            const maxSide = version === 'preview' ? 440 : 3200;
             const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
             const canvas = document.createElement('canvas');
             canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -38,7 +38,8 @@ export async function uploadCover(file: File, version: 'preview' | 'full') {
             const context = canvas.getContext('2d');
             if (!context) throw new Error();
             context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.92));
+            const quality = version === 'preview' ? 0.78 : 0.92;
+            const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
             if (blob?.type !== 'image/webp') throw new Error();
             image = blob;
         } finally {
