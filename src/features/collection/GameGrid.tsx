@@ -10,15 +10,16 @@ import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchb
 import { PLATFORMS } from '../../constants';
 import { getSelectedTranslation, getGameOverrides, getSaveSlots, getGameSaveKey } from '../../lib/storage';
 import { getCoverSources } from '../../lib/gameArtwork';
-import { collectionCoverUrl, coverImageCrossOrigin, coverImageUrl } from '../../services/coverUploads';
+import { collectionCoverUrl, coverImageCrossOrigin } from '../../services/coverUploads';
 import { getPreviewCover } from './previewCovers';
 import './GameGrid.css';
 
 const PAGE_SIZE = 50;
 const shelfBreakpoints = ['(max-width: 520px)', '(max-width: 900px)', '(max-width: 1100px)'];
+const tabletQuery = '(any-pointer: coarse) and (min-width: 700px) and (max-width: 1400px) and (min-height: 600px)';
 
 function subscribeShelfWidth(callback: () => void) {
-    const queries = shelfBreakpoints.map(query => window.matchMedia(query));
+    const queries = [...shelfBreakpoints, tabletQuery].map(query => window.matchMedia(query));
     queries.forEach(query => query.addEventListener('change', callback));
     return () => queries.forEach(query => query.removeEventListener('change', callback));
 }
@@ -26,6 +27,15 @@ function subscribeShelfWidth(callback: () => void) {
 function getShelfColumns() {
     const index = shelfBreakpoints.findIndex(query => window.matchMedia(query).matches);
     return index === -1 ? 6 : index + 2;
+}
+
+function getCollectionColumns() {
+    const columns = getShelfColumns();
+    return window.matchMedia(tabletQuery).matches ? Math.round(columns / 1.6) : columns;
+}
+
+function getStoreColumns() {
+    return Math.min(getShelfColumns(), 4);
 }
 
 export function GameCard({ game, regions, activeConsole, onSelect, preview, recent, showMedia }: {
@@ -51,12 +61,10 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     ]).map(collectionCoverUrl);
     const media: string[] = [];
     if (showMedia) {
-        const localized = translation && overrides.artworkByLanguage?.[translation.language]?.cartridgeUrl;
         const file = regions.map(region => game.images[region]?.media).find(Boolean)
             ?? Object.values(game.images).find(item => item.media)?.media;
-        if (localized?.trim()) media.push(coverImageUrl(localized.trim()));
-        if (overrides.cartridgeUrl?.trim()) media.push(coverImageUrl(overrides.cartridgeUrl.trim()));
-        if (file) media.push(getImageUrl(file, 300), getImageUrl(file));
+        media.push(...getCoverSources(overrides, translation?.language ?? 'original', 'cartridgeUrl', 'preview',
+            file ? [getImageUrl(file, 300), getImageUrl(file)] : []).map(collectionCoverUrl));
     }
     const [frontSrc, ...fallbacks] = [...media, ...covers];
     const coverScale = media.length ? undefined : PLATFORMS[activeConsole].coverScale;
@@ -124,8 +132,7 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
         () => games.slice(0, visibleCount),
         [games, visibleCount],
     );
-    const shelfColumns = useSyncExternalStore(subscribeShelfWidth, getShelfColumns);
-    const columns = renderStoreCard ? Math.min(shelfColumns, 4) : shelfColumns;
+    const columns = useSyncExternalStore(subscribeShelfWidth, renderStoreCard ? getStoreColumns : getCollectionColumns);
     const rowCount = Math.ceil(visibleGames.length / columns);
 
     const [measuredMargin, setScrollMargin] = useState<number>();

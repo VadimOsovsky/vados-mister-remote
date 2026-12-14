@@ -148,6 +148,10 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const favorite = favoriteIds.includes(selectedGame.id);
     const preview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === '1';
     function coverSources(cover: CoverKey, version: 'preview' | 'full') {
+        if (cover === 'cartridgeUrl') {
+            const sources = getCoverSources(overrides, gameArtworkLanguage, cover, version);
+            return version === 'preview' ? sources.map(collectionCoverUrl) : sources;
+        }
         const image = cover === 'boxFrontUrl' ? images.front : images.back;
         const local = preview && cover === 'boxFrontUrl' ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
         const sources = getCoverSources(overrides, gameArtworkLanguage, cover, version, [local,
@@ -167,7 +171,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const library = [
         { title: 'Front cover', caption: 'The face of your collection', cover: 'boxFrontUrl', kind: 'front' },
         { title: 'Back cover', caption: 'One more side to the story', cover: 'boxBackUrl', kind: 'back' },
-        { title: platform.mediaLabel, caption: 'The original adventure, in hand', src: libraryArtwork.cartridgeUrl, kind: 'cartridge' },
+        { title: platform.mediaLabel, caption: 'The original adventure, in hand', cover: 'cartridgeUrl', kind: 'cartridge' },
         { title: 'Manual', caption: 'Keep every little detail', src: libraryArtwork.manualPhotoUrl, kind: 'manual' },
     ] as const;
     const libraryImages = library.map(item => ({

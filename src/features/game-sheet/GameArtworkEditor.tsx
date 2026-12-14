@@ -29,7 +29,7 @@ export function GameArtworkEditor({ draft, defaultCovers, mediaLabel, initialLan
     const assets = [
         { key: 'boxFrontUrl', label: 'Front cover', previewKey: COVER_KEYS.boxFrontUrl },
         { key: 'boxBackUrl', label: 'Back cover', previewKey: COVER_KEYS.boxBackUrl },
-        { key: 'cartridgeUrl', label: mediaLabel },
+        { key: 'cartridgeUrl', label: mediaLabel, previewKey: COVER_KEYS.cartridgeUrl },
         { key: 'manualPhotoUrl', label: 'Manual' },
     ] as const;
     const languages = [...new Set<string>([...GAME_LANGUAGES, ...Object.keys(draft.artworkByLanguage ?? {})])];

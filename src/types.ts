@@ -101,6 +101,7 @@ export interface GameArtwork {
   boxBackUrl?: string;
   boxBackPreviewUrl?: string;
   cartridgeUrl?: string;
+  cartridgePreviewUrl?: string;
   manualUrl?: string;
   manualPhotoUrl?: string;
 }

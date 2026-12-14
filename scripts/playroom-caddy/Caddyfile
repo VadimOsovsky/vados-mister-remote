@@ -23,8 +23,10 @@ mister-playroom.duckdns.org {
 		header {
 			Access-Control-Allow-Origin https://vadimosovsky.github.io
 			+Vary Origin
-			Cache-Control no-store
 		}
+		# Let the artwork server set immutable caching for hashed previews.
+		@other not path /api/playroom/artwork/*
+		header @other Cache-Control no-store
 		@preflight method OPTIONS
 		header @preflight {
 			Access-Control-Allow-Methods "GET, HEAD, POST, PUT, DELETE, OPTIONS"

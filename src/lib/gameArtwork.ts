@@ -4,11 +4,12 @@ import { coverImageUrl } from '../services/coverUploads';
 export const COVER_KEYS = {
     boxFrontUrl: 'boxFrontPreviewUrl',
     boxBackUrl: 'boxBackPreviewUrl',
+    cartridgeUrl: 'cartridgePreviewUrl',
 } as const;
 
 export type CoverKey = keyof typeof COVER_KEYS;
 
-export const ARTWORK_KEYS = ['boxFrontUrl', 'boxFrontPreviewUrl', 'boxBackUrl', 'boxBackPreviewUrl', 'cartridgeUrl', 'manualPhotoUrl', 'manualUrl'] as const;
+export const ARTWORK_KEYS = ['boxFrontUrl', 'boxFrontPreviewUrl', 'boxBackUrl', 'boxBackPreviewUrl', 'cartridgeUrl', 'cartridgePreviewUrl', 'manualPhotoUrl', 'manualUrl'] as const;
 
 export function getCoverSources(overrides: GameOverrides, language: string, cover: CoverKey,
     version: 'preview' | 'full', defaults: (string | undefined)[] = []): string[] {
@@ -24,7 +25,7 @@ export function resolveGameArtwork(overrides: GameOverrides, language = 'origina
     const localized = language === 'original' ? undefined : overrides.artworkByLanguage?.[language];
     return Object.fromEntries(ARTWORK_KEYS.flatMap(key => {
         const value = localized?.[key]?.trim() || overrides[key];
-        return value === undefined && (key === 'boxFrontPreviewUrl' || key === 'boxBackPreviewUrl') ? [] : [[key, value]];
+        return value === undefined && key.endsWith('PreviewUrl') ? [] : [[key, value]];
     }));
 }
 

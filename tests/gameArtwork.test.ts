@@ -65,6 +65,18 @@ test('front and back covers prefer the requested version and fall back within th
     assert.deepEqual(cleanGameOverrides(artwork), artwork);
 });
 
+test('cartridge thumbnails stay with their language and fullscreen prefers the original file', () => {
+    const artwork = {
+        ...original, cartridgePreviewUrl: '/small.webp',
+        artworkByLanguage: { Русский: { cartridgeUrl: '/ru.png', cartridgePreviewUrl: '/ru-small.webp' } },
+    };
+    assert.deepEqual(getCoverSources(artwork, 'Русский', 'cartridgeUrl', 'preview'),
+        ['/ru-small.webp', '/ru.png', '/small.webp', '/original-cart.jpg']);
+    assert.equal(getCoverSources(artwork, 'Русский', 'cartridgeUrl', 'full')[0], '/ru.png');
+    assert.equal(getCoverSources(original, 'Русский', 'cartridgeUrl', 'preview')[0], '/russian-cart.jpg');
+    assert.deepEqual(cleanGameOverrides(artwork), artwork);
+});
+
 test('collection previews mark external images without changing the signed network request', () => {
     const upload = '/api/playroom/artwork/' + 'a'.repeat(64) + '.webp';
     assert.equal(collectionCoverUrl(upload), upload + '?collection-cover=1');
