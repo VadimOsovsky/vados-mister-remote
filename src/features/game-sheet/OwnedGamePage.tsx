@@ -16,13 +16,12 @@ import { useMisterState, useIsGamePlaying, useMisterWritable } from '../../state
 import { useRomPicker } from '../../hooks/useRomPicker';
 import { useSaveSlots } from '../../hooks/useSaveSlots';
 import type { LaunchBoxGame } from '../../types';
-import type { WizzoGameSearchResult } from '../../services/wizzoApi';
+import { KEYBOARD_KEYS, type WizzoGameSearchResult } from '../../services/wizzoApi';
 import { captureScreenshot } from '../../services/misterScreenshots';
 import { BackArrowIcon, FlipDiskIcon, FileIcon, PencilIcon, PlayIcon, ResetIcon, TrophyIcon } from '../../lib/icons';
 import { getImageUrl, resolveImages, resolveScreenshots, resolveTitle } from '../../services/launchbox';
 import { getShelfLanguage, getSelectedTranslation, getGameOverrides, deleteGameOverrides, getRomMapping, isSaveSlotScreenshot, removeCustomGame, setRomMapping } from '../../lib/storage';
 import { readCheatSelection } from '../../services/gameCheats';
-import { launchCollectionGame } from '../../services/collectionLauncher';
 import { isRomPlaying } from '../../services/nowPlaying';
 import { getCoverSources, resolveGameArtwork, resolveGameManualUrl, type CoverKey } from '../../lib/gameArtwork';
 import { coverImageCrossOrigin } from '../../services/coverUploads';
@@ -280,7 +279,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                 setActionError('This game is no longer running on the connected MiSTer.');
                 return;
             }
-            if (restarting) await launchCollectionGame(api, activeConsole, selectedGame.id, rom);
+            if (restarting) await api.sendKey(KEYBOARD_KEYS.user);
             else await api.launchMenu();
             setGameAction(null);
         } catch (error) {
