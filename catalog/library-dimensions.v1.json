@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "unit": "mm",
+  "scope": "library",
+  "notes": [
+    "Nominal front view including the entire object. Swap axes for rotated artwork. Preserve image aspect ratio.",
+    "Console defaults are examples of common editions. Select formats independently for other releases. Null means unknown.",
+    "Famicom tall cartridges require a larger box. Do not pair with the small box.",
+    "FDS case dimensions refer to the disk case only. PS1 box dimensions include the spine, not just the booklet."
+  ],
+  "sources": {
+    "catalog": "https://invisibleblack.pl/wymiary-pudelek-na-gry-konsole",
+    "beep": "https://www.akihabara-beep.com/14084/",
+    "fumoto": "https://fumoto36.hatenablog.com/entry/2022/10/30/162838",
+    "ecma": "https://ecma-international.org/publications-and-standards/standards/ecma-130/",
+    "listing": "https://festima.ru/docs/462046776/allrussia/kartridzhi-dendy-dendi",
+    "babel": "https://jp.mercari.com/item/m44288575542",
+    "smb3Scan": "https://www.nintendo.co.jp/clv/manuals/ja/pdf/CLV-P-HAACJ.pdf"
+  },
+  "formats": {
+    "nes_box": { "kind": "box", "width": 127, "height": 179, "source": "catalog" },
+    "nes_cart": { "kind": "cartridge", "width": 120, "height": 134, "source": "catalog" },
+    "nes_manual": { "kind": "manual", "width": 124, "height": 103, "source": "catalog" },
+    "fc_small": { "kind": "box", "width": 129, "height": 88, "source": "catalog" },
+    "fc_cart": { "kind": "cartridge", "width": 108, "height": 71, "source": "beep" },
+    "fc_tall": { "kind": "cartridge", "width": 108, "height": 98, "source": "beep" },
+    "fc_manual": { "kind": "manual", "width": 105, "height": 62, "source": "catalog" },
+    "fc_compact": { "kind": "manual", "width": 100, "height": 65, "source": "babel", "approximate": true },
+    "fc_portrait": { "kind": "manual", "width": 86, "height": 110.5, "source": "smb3Scan", "approximate": true },
+    "fds_case": { "kind": "box", "width": 88, "height": 98, "source": "fumoto" },
+    "fds_disk": { "kind": "disk", "width": 75.5, "height": 89.5, "source": "fumoto" },
+    "dendy_cart": { "kind": "cartridge", "width": 108, "height": 70, "source": "listing", "approximate": true },
+    "snes_box": { "kind": "box", "width": 180, "height": 127, "source": "catalog" },
+    "snes_cart": { "kind": "cartridge", "width": 128, "height": 87, "source": "catalog" },
+    "snes_manual": { "kind": "manual", "width": 172, "height": 118, "source": "catalog" },
+    "sfc_box": { "kind": "box", "width": 107, "height": 191, "source": "catalog" },
+    "sfc_cart": { "kind": "cartridge", "width": 128, "height": 87, "source": "catalog" },
+    "sfc_manual": { "kind": "manual", "width": 86, "height": 150, "source": "catalog" },
+    "n64_box": { "kind": "box", "width": 180, "height": 127, "source": "catalog" },
+    "n64_cart": { "kind": "cartridge", "width": 115, "height": 77, "source": "catalog" },
+    "n64_manual": { "kind": "manual", "width": 172, "height": 118, "source": "catalog" },
+    "ps_jewel": { "kind": "box", "width": 142, "height": 125, "source": "catalog" },
+    "ps_pal": { "kind": "box", "width": 142, "height": 130, "source": "catalog" },
+    "ps_multi": { "kind": "box", "width": 141, "height": 125, "source": "catalog" },
+    "cd": { "kind": "disc", "width": 120, "height": 120, "source": "ecma" },
+    "ps_manual": { "kind": "manual", "width": 118, "height": 119, "source": "catalog" }
+  },
+  "manualVariants": {
+    "fc": {
+      "formats": ["fc_compact", "fc_portrait"],
+      "byGameId": { "112": "fc_portrait" }
+    }
+  },
+  "profiles": {
+    "nes": { "box": "nes_box", "media": "nes_cart", "manual": "nes_manual" },
+    "fc": { "box": "fc_small", "media": "fc_cart", "manual": "fc_manual" },
+    "fc_large": { "box": null, "media": "fc_tall", "manual": null },
+    "fds": { "box": "fds_case", "media": "fds_disk", "manual": null },
+    "dendy": { "box": null, "media": "dendy_cart", "manual": null },
+    "snes": { "box": "snes_box", "media": "snes_cart", "manual": "snes_manual" },
+    "sfc": { "box": "sfc_box", "media": "sfc_cart", "manual": "sfc_manual" },
+    "n64": { "box": "n64_box", "media": "n64_cart", "manual": "n64_manual" },
+    "ps_ntsc": { "box": "ps_jewel", "media": "cd", "manual": "ps_manual" },
+    "ps_pal": { "box": "ps_pal", "media": "cd", "manual": "ps_manual" },
+    "ps_multi": { "box": "ps_multi", "media": "cd", "manual": "ps_manual" }
+  },
+  "consoles": {
+    "nes_ntsc": "nes",
+    "nes_pal": "nes",
+    "famicom": "fc",
+    "av_famicom": "fc",
+    "fds": "fds",
+    "av_famicom_fds": "fds",
+    "dendy": "dendy",
+    "snes_us": "snes",
+    "snes_pal": "snes",
+    "super_famicom": "sfc",
+    "n64": "n64",
+    "ps1": "ps_ntsc",
+    "psone": "ps_ntsc",
+    "ps1_pal": "ps_pal",
+    "psone_pal": "ps_pal"
+  }
+}

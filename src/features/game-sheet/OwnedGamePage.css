@@ -92,7 +92,7 @@
   filter: drop-shadow(0 2px 2px #0003);
 }
 .owned-library-art[data-kind="cartridge"] img { box-shadow: none; }
-.owned-library-art:is([data-kind="front"], [data-kind="back"]) img {
+.owned-library-art[data-kind="front"] img {
   border-radius: var(--box-cover-radius);
   box-shadow: var(--box-cover-shadow);
 }
@@ -225,7 +225,10 @@
 .owned-facts dd { margin: 4px 0 0; font: var(--font-label); overflow-wrap: anywhere; }
 
 .owned-library, .owned-save-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; margin-top: 20px; }
+.owned-library { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.owned-library-card:nth-child(3):last-child { grid-column: 2 / span 2; }
 .owned-library-card {
+  grid-column: span 2;
   display: grid;
   align-content: start;
   justify-content: stretch;

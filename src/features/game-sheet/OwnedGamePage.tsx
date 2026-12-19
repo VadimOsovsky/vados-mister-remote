@@ -10,7 +10,8 @@ import { GameFormDrawer } from './GameFormDrawer';
 import { PhotoViewer } from '../../kit/PhotoViewer';
 import { GameBackdrop } from '../../kit/GameBackdrop';
 
-import { gameResalePrice, useCollectionState, usePlatform } from '../../state/collectionState';
+import { gameResalePrice, useCollectionState } from '../../state/collectionState';
+import { PLATFORMS } from '../../constants';
 import { formatPrice } from '../../lib/pricing';
 import { useMisterState, useIsGamePlaying, useMisterWritable } from '../../state/misterState';
 import { useRomPicker } from '../../hooks/useRomPicker';
@@ -23,7 +24,8 @@ import { getImageUrl, resolveImages, resolveScreenshots, resolveTitle } from '..
 import { getShelfLanguage, getSelectedTranslation, getGameOverrides, deleteGameOverrides, getRomMapping, isSaveSlotScreenshot, removeCustomGame, setRomMapping } from '../../lib/storage';
 import { readCheatSelection } from '../../services/gameCheats';
 import { isRomPlaying } from '../../services/nowPlaying';
-import { getCoverSources, resolveGameArtwork, resolveGameManualUrl, type CoverKey } from '../../lib/gameArtwork';
+import { getCoverSources, resolveGameManualUrl } from '../../lib/gameArtwork';
+import { librarySources, manualSources } from './librarySources';
 import { coverImageCrossOrigin } from '../../services/coverUploads';
 import { EditGameForm } from './EditGameForm';
 import { StoreRomDialog } from '../store/StoreRomDialog';
@@ -35,6 +37,7 @@ import { slotLabel } from './slotLabel';
 import { getPreviewCover, getPreviewScreenshot } from '../collection/previewCovers';
 import { PlayroomHeader } from '../../kit/PlayroomHeader';
 import { LazyImage } from '../../kit/LazyImage';
+import { libraryDimensions } from './libraryDimensions';
 import { PreviewBox } from './PreviewBox';
 import './OwnedGamePage.css';
 
@@ -86,7 +89,13 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     selectedGame: LaunchBoxGame;
     onClose: () => void;
 }) {
-    const [activeTab, setActiveTab] = useState(readGameTab);
+    const params = new URLSearchParams(window.location.search);
+    const preview = import.meta.env.DEV && params.get('preview') === '1';
+    const currentConsole = useCollectionState(state => state.activeConsole);
+    const famicomPreview = preview && params.get('library') === 'famicom' && PLATFORMS[currentConsole].lbPlatform === 'nes';
+    const activeConsole = famicomPreview ? 'famicom' : currentConsole;
+    const platform = PLATFORMS[activeConsole];
+    const [activeTab, setActiveTab] = useState<GameTab>(() => famicomPreview ? 'library' : readGameTab());
     const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
     const [boxOpen, setBoxOpen] = useState(false);
     const [editMode, setEditMode] = useState(false);
@@ -99,8 +108,6 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const slotToLoad = typeof gameAction === 'number' ? gameAction : null;
     const [actionPending, setActionPending] = useState(false);
     const [actionError, setActionError] = useState<string>();
-    const activeConsole = useCollectionState(state => state.activeConsole);
-    const platform = usePlatform();
     const hasSelectedCheats = useSyncExternalStore(subscribeToValues, () => {
         const rom = getRomMapping(selectedGame.id, activeConsole);
         return Boolean(rom && readCheatSelection(activeConsole, rom).length);
@@ -144,24 +151,27 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const overrides = getGameOverrides(selectedGame.id, activeConsole);
     const translation = getSelectedTranslation(selectedGame.id, activeConsole);
     const gameArtworkLanguage = translation?.language ?? 'original';
-    const libraryArtwork = resolveGameArtwork(overrides, gameArtworkLanguage);
     const manualUrl = resolveGameManualUrl(overrides, gameArtworkLanguage);
+    const [failedImages, setFailedImages] = useState<string[]>([]);
+    const manualPhotos = manualSources(overrides, gameArtworkLanguage,
+        famicomPreview && selectedGame.id === '112' && gameArtworkLanguage === 'original'
+            ? 'https://www.nintendo.co.jp/clv/manuals/ja/img/soft19_2x.jpg' : undefined
+    );
     const favorite = favoriteIds.includes(selectedGame.id);
-    const preview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === '1';
     const localFront = preview ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
     const frontShelf = useShelfPreview(shelfSources(selectedGame, regions, overrides, gameArtworkLanguage, 'boxFrontUrl', localFront), preview);
     const mediaShelf = useShelfPreview(shelfSources(selectedGame, regions, overrides, gameArtworkLanguage, 'cartridgeUrl'), preview);
-    function coverSources(cover: CoverKey, version: 'preview' | 'full') {
+    function coverSources(cover: 'boxFrontUrl' | 'cartridgeUrl', version: 'preview' | 'full') {
         if (cover === 'boxFrontUrl' && version === 'preview') return frontShelf.urls;
         if (cover === 'cartridgeUrl') {
             if (version === 'preview') return mediaShelf.urls;
             const file = mediaFile(selectedGame, regions);
             return getCoverSources(overrides, gameArtworkLanguage, cover, version, [file && getImageUrl(file)]);
         }
-        const image = cover === 'boxFrontUrl' ? images.front : images.back;
-        return getCoverSources(overrides, gameArtworkLanguage, cover, version, [cover === 'boxFrontUrl' ? localFront : undefined,
-            image ? getImageUrl(image, version === 'preview' ? 300 : undefined) : undefined,
-            image ? getImageUrl(image, version === 'full' ? 300 : undefined) : undefined,
+        return getCoverSources(overrides, gameArtworkLanguage, cover, version, [
+            localFront,
+            images.front && getImageUrl(images.front),
+            images.front && getImageUrl(images.front, 300),
         ]);
     }
     const [front, ...frontFallbacks] = coverSources('boxFrontUrl', 'full');
@@ -172,17 +182,23 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const screenshots = previewScreenshot ? [previewScreenshot] : resolveScreenshots(selectedGame).map(path => getImageUrl(path));
     const originalTitle = overrides.title || resolveTitle(selectedGame, platform.nameRegions);
     const displayTitle = translation?.title || originalTitle;
+    const [manualScan, setManualScan] = useState<{ src: string; ratio: number }>();
     const library = [
-        { title: 'Front cover', caption: 'The face of your collection', cover: 'boxFrontUrl', kind: 'front' },
-        { title: 'Back cover', caption: 'One more side to the story', cover: 'boxBackUrl', kind: 'back' },
+        { title: 'Box', caption: 'The face of your collection', cover: 'boxFrontUrl', kind: 'front' },
         { title: platform.mediaLabel, caption: 'The original adventure, in hand', cover: 'cartridgeUrl', kind: 'cartridge' },
-        { title: 'Manual', caption: 'Keep every little detail', src: libraryArtwork.manualPhotoUrl, kind: 'manual' },
+        { title: 'Manual', caption: 'Keep every little detail', kind: 'manual' },
     ] as const;
     const libraryImages = library.map(item => ({
         ...item,
-        previewSources: 'cover' in item ? coverSources(item.cover, 'preview') : item.src ? [item.src] : [],
-        fullSources: 'cover' in item ? coverSources(item.cover, 'full') : item.src ? [item.src] : [],
+        ...librarySources(
+            'cover' in item ? coverSources(item.cover, 'preview') : manualPhotos,
+            'cover' in item ? coverSources(item.cover, 'full') : manualPhotos,
+            failedImages,
+        ),
     }));
+    const manualPhoto = libraryImages.find(item => item.kind === 'manual')?.src;
+    const librarySizes = libraryDimensions(activeConsole, selectedGame.id,
+        manualScan && manualScan.src === manualPhoto ? manualScan.ratio : undefined);
     const slides = libraryImages.flatMap(({ fullSources: [src, ...fallbackSrcs] }) => src ? [{ src, fallbackSrcs }] : []);
     const used = saves.saveSlots.filter(Boolean).length;
     const completedIndex = saves.saveSlots.findIndex(slot => slot?.beaten);
@@ -303,6 +319,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     function changeTab(value: string) {
         saves.resetSelection();
         if (!isGameTab(value)) return;
+        if (value === 'library') setFailedImages([]);
         setActiveTab(value);
         try {
             appStorage.setItem(GAME_TAB_KEY, value);
@@ -458,11 +475,19 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                         <p className="owned-eyebrow">The little details</p>
                         <h2>In your collection</h2>
                         <div className="owned-library">
-                            {libraryImages.map(({ title, caption, previewSources: [src, ...fallbacks], kind }, index) => {
+                            {libraryImages.map(({ title, caption, src, kind }, index) => {
                                 const content = <>
                                     <span className="owned-library-top"><span>0{index + 1}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg></span>
-                                    <span className="owned-library-art" data-kind={kind}>
-                                        {src ? <LazyImage src={src} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt="" /> : <span className={`owned-placeholder owned-placeholder-${kind}`} aria-hidden="true">+</span>}
+                                    <span className="owned-library-art" data-kind={kind}
+                                        onErrorCapture={src ? () => setFailedImages(previous => [...previous, src]) : undefined}
+                                        onLoadCapture={kind === 'manual' && src ? event => {
+                                            const img = event.target;
+                                            if (img instanceof HTMLImageElement && img.naturalHeight) {
+                                                setManualScan({ src, ratio: img.naturalWidth / img.naturalHeight });
+                                            }
+                                        } : undefined}>
+                                        {src ? <LazyImage key={src} src={src} crossOrigin={coverImageCrossOrigin}
+                                            style={librarySizes[kind]} alt="" /> : <span className={`owned-placeholder owned-placeholder-${kind}`} aria-hidden="true">+</span>}
                                     </span>
                                     <strong>{title}</strong>
                                     <small>{caption}</small>
