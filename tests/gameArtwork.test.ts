@@ -6,6 +6,22 @@ import { appStorage } from '../src/lib/sharedStorage';
 import { collectionCoverUrl } from '../src/services/coverUploads';
 import type { GameOverrides } from '../src/types';
 
+test('S3 back thumbnails are skipped while full back covers and front thumbnails still work', () => {
+    const root = 'https://mister-remote-assets.s3.cloud.ru/nes/smb1/';
+    const original = 'https://s3.cloud.ru/mister-remote-assets/nes/smb1/smb1_box_back_s.png';
+    const full = root + 'smb1_box_back_ru_l.jpg';
+    const front = root + 'smb1_box_front_ru_s.jpg';
+    const artwork: GameOverrides = {
+        boxBackUrl: original,
+        boxBackPreviewUrl: original,
+        boxFrontPreviewUrl: front,
+        artworkByLanguage: { 'Русский': { boxBackUrl: full, boxBackPreviewUrl: root + 'smb1_box_back_ru_s.jpg' } },
+    };
+    assert.deepEqual(getCoverSources(artwork, 'Русский', 'boxBackUrl', 'preview'), [full]);
+    assert.deepEqual(getCoverSources(artwork, 'original', 'boxBackUrl', 'full', ['/launchbox.jpg']), ['/launchbox.jpg']);
+    assert.deepEqual(getCoverSources(artwork, 'original', 'boxFrontUrl', 'preview'), [front]);
+});
+
 const original: GameOverrides = {
     title: 'Cats', boxFrontUrl: '/original-front.jpg', boxBackUrl: '/original-back.jpg',
     cartridgeUrl: '/original-cart.jpg', manualPhotoUrl: '/original-manual.jpg', manualUrl: 'https://example.org/original.pdf',

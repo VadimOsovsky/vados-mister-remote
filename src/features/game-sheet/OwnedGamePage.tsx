@@ -38,6 +38,7 @@ import { getPreviewCover, getPreviewScreenshot } from '../collection/previewCove
 import { PlayroomHeader } from '../../kit/PlayroomHeader';
 import { LazyImage } from '../../kit/LazyImage';
 import { libraryDimensions } from './libraryDimensions';
+import { readShelfMediaMode } from '../collection/shelfView';
 import { PreviewBox } from './PreviewBox';
 import './OwnedGamePage.css';
 
@@ -176,6 +177,12 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     }
     const [front, ...frontFallbacks] = coverSources('boxFrontUrl', 'full');
     const [frontPreview, ...frontPreviewFallbacks] = coverSources('boxFrontUrl', 'preview');
+    const displayMedia = readShelfMediaMode() && mediaShelf.urls.length > 0;
+    const [heroPreview, ...heroFallbacks] = displayMedia
+        ? [...mediaShelf.urls, ...frontShelf.urls] : [frontPreview, ...frontPreviewFallbacks];
+    const [heroFull, ...heroFullFallbacks] = displayMedia
+        ? [...new Set([...coverSources('cartridgeUrl', 'full'), ...mediaShelf.urls, front, ...frontFallbacks].filter(Boolean))]
+        : [front, ...frontFallbacks];
     const boxFront = preview && activeConsole === 'nes_ntsc' && selectedGame.id === '112'
         ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
     const previewScreenshot = preview && getPreviewScreenshot(selectedGame.id);
@@ -402,8 +409,10 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                     <GameBackdrop src={backdrop ? api.getScreenshotUrl(backdrop.core, backdrop.filename) : undefined}
                         fallbackSrc={screenshots[0]} crossOrigin={api.screenshotCrossOrigin} />
                     <div className="owned-hero-inner">
-                        <button type="button" className="owned-cover" aria-label="View front cover" disabled={!front} onClick={() => setGalleryIndex(-1)}>
-                            <LazyImage src={frontPreview} fallbackSrcs={frontPreviewFallbacks} crossOrigin={coverImageCrossOrigin} alt="" priority />
+                        <button type="button" className="owned-cover" data-media={displayMedia || undefined}
+                            aria-label={displayMedia ? `View ${platform.mediaLabel.toLowerCase()}` : 'View front cover'}
+                            disabled={!heroFull} onClick={() => setGalleryIndex(-1)}>
+                            <LazyImage src={heroPreview} fallbackSrcs={heroFallbacks} crossOrigin={coverImageCrossOrigin} alt="" priority />
                             {completed && <span className="card-beaten" aria-label="Completed" role="img">{TrophyIcon}</span>}
                         </button>
                         <div className="owned-hero-copy">
@@ -614,7 +623,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
             {boxOpen && boxFront && <PreviewBox front={boxFront} back={`${import.meta.env.BASE_URL}playroom/preview/mario3-back.jpg`}
                 title={displayTitle} onClose={() => setBoxOpen(false)} />}
             <PhotoViewer index={galleryIndex === -1 ? 0 : galleryIndex} onClose={() => setGalleryIndex(null)}
-                slides={galleryIndex === -1 && front ? [{ src: front, fallbackSrcs: frontFallbacks }] : slides} />
+                slides={galleryIndex === -1 && heroFull ? [{ src: heroFull, fallbackSrcs: heroFullFallbacks }] : slides} />
         </>
     );
 }

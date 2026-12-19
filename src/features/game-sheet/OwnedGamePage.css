@@ -116,6 +116,8 @@
     inset 1px 1px 1px var(--box-cover-highlight),
     inset -1px -1px 2px rgb(0 0 0 / 25%);
 }
+.owned-cover[data-media] img { box-shadow: none; filter: drop-shadow(3px 10px 12px #0005); }
+.owned-cover[data-media]::after { display: none; }
 .owned-cover:has(.card-art-placeholder) { width: 180px; height: 220px; display: grid; place-items: center; background: #ffffff0a; }
 .owned-cover .card-art-placeholder { font-size: 40px; }
 .owned-hero-copy { min-width: 0; padding-top: 44px; }

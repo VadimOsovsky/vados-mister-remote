@@ -35,7 +35,15 @@ export function getCoverSources(overrides: GameOverrides, language: string, cove
     const keys = version === 'preview' ? [preview, cover] : [cover, preview];
     const localized = language === 'original' ? undefined : overrides.artworkByLanguage?.[language];
     const sources = [...keys.map(key => localized?.[key]), ...keys.map(key => overrides[key]), ...defaults];
-    return [...new Set(sources.flatMap(value => value?.trim() ? [coverImageUrl(value.trim())] : []))];
+    return [...new Set(sources.flatMap(value => {
+        const url = value?.trim();
+        if (!url || (cover === 'boxBackUrl' && isRetiredBackPreview(url))) return [];
+        return [coverImageUrl(url)];
+    }))];
+}
+
+function isRetiredBackPreview(url: string) {
+    return /^https:\/\/(?:mister-remote-assets\.s3\.cloud\.ru|s3\.cloud\.ru\/mister-remote-assets)\/[^?#]*_box_back(?:_[a-z]{2})?_s\.(?:png|jpe?g|webp)(?:[?#]|$)/i.test(url);
 }
 
 /** Missing translated materials always fall back to the original, field by field. */

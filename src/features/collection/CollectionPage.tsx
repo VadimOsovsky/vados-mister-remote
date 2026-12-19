@@ -12,6 +12,7 @@ import { GameGrid } from './GameGrid';
 import { RecentlyPlayed } from './RecentlyPlayed';
 import { AddGameSheet } from './AddGameSheet';
 import { CollectionEmptyArt } from './CollectionEmptyArt';
+import { readShelfMediaMode, writeShelfMediaMode } from './shelfView';
 import type { ConsoleKey, LaunchBoxGame } from '../../types';
 import './CollectionPage.css';
 
@@ -32,16 +33,12 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     const isFiltered = Boolean(search) || filter !== 'all';
     const scrollRef = useRef<HTMLDivElement>(null);
     const [addSheetOpen, setAddSheetOpen] = useState(false);
-    const [showMedia, setShowMedia] = useState(() => {
-        try { return localStorage.getItem('playroom.shelfView') === 'media'; }
-        catch { return false; }
-    });
+    const [showMedia, setShowMedia] = useState(readShelfMediaMode);
     const viewAction = showMedia ? 'Show boxes' : `Show ${platform.mediaLabel.toLowerCase()}s`;
 
     function toggleView() {
         setShowMedia(!showMedia);
-        try { localStorage.setItem('playroom.shelfView', showMedia ? 'boxes' : 'media'); }
-        catch { /* The view still works when storage is disabled. */ }
+        writeShelfMediaMode(!showMedia);
     }
 
     function switchConsole(key: ConsoleKey) {
