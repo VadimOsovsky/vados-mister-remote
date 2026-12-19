@@ -97,7 +97,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const activeConsole = famicomPreview ? 'famicom' : currentConsole;
     const platform = PLATFORMS[activeConsole];
     const [activeTab, setActiveTab] = useState<GameTab>(() => famicomPreview ? 'library' : readGameTab());
-    const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+    const [viewerSlides, setViewerSlides] = useState<{ src: string; fallbackSrcs: string[]; alt: string }[]>([]);
     const [boxOpen, setBoxOpen] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [flippingDisk, setFlippingDisk] = useState(false);
@@ -185,6 +185,20 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
         : [front, ...frontFallbacks];
     const boxFront = preview && activeConsole === 'nes_ntsc' && selectedGame.id === '112'
         ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
+    const previewBack = boxFront ? `${import.meta.env.BASE_URL}playroom/preview/mario3-back.jpg` : undefined;
+    const backSources = getCoverSources(overrides, gameArtworkLanguage, 'boxBackUrl', 'full', [
+        previewBack,
+        images.back && getImageUrl(images.back),
+    ]);
+
+    function openViewer([src, ...fallbackSrcs]: string[], alt: string, isBox = false) {
+        if (!src) return;
+        const slides = [{ src, fallbackSrcs, alt }];
+        const [back, ...backFallbacks] = backSources;
+        if (isBox && back) slides.push({ src: back, fallbackSrcs: backFallbacks, alt: 'Back cover' });
+        setViewerSlides(slides);
+    }
+
     const previewScreenshot = preview && getPreviewScreenshot(selectedGame.id);
     const screenshots = previewScreenshot ? [previewScreenshot] : resolveScreenshots(selectedGame).map(path => getImageUrl(path));
     const originalTitle = overrides.title || resolveTitle(selectedGame, platform.nameRegions);
@@ -206,7 +220,6 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const manualPhoto = libraryImages.find(item => item.kind === 'manual')?.src;
     const librarySizes = libraryDimensions(activeConsole, selectedGame.id,
         manualScan && manualScan.src === manualPhoto ? manualScan.ratio : undefined);
-    const slides = libraryImages.flatMap(({ fullSources: [src, ...fallbackSrcs] }) => src ? [{ src, fallbackSrcs }] : []);
     const used = saves.saveSlots.filter(Boolean).length;
     const completedIndex = saves.saveSlots.findIndex(slot => slot?.beaten);
     const completed = completedIndex >= 0 || beatenIds.includes(selectedGame.id) || (preview && selectedGame.id === '112');
@@ -411,7 +424,9 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                     <div className="owned-hero-inner">
                         <button type="button" className="owned-cover" data-media={displayMedia || undefined}
                             aria-label={displayMedia ? `View ${platform.mediaLabel.toLowerCase()}` : 'View front cover'}
-                            disabled={!heroFull} onClick={() => setGalleryIndex(-1)}>
+                            disabled={!heroFull} onClick={() => openViewer(
+                                [heroFull, ...heroFullFallbacks], displayMedia ? platform.mediaLabel : 'Front cover', !displayMedia
+                            )}>
                             <LazyImage src={heroPreview} fallbackSrcs={heroFallbacks} crossOrigin={coverImageCrossOrigin} alt="" priority />
                             {completed && <span className="card-beaten" aria-label="Completed" role="img">{TrophyIcon}</span>}
                         </button>
@@ -484,7 +499,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                         <p className="owned-eyebrow">The little details</p>
                         <h2>In your collection</h2>
                         <div className="owned-library">
-                            {libraryImages.map(({ title, caption, src, kind }, index) => {
+                            {libraryImages.map(({ title, caption, src, kind, fullSources }, index) => {
                                 const content = <>
                                     <span className="owned-library-top"><span>0{index + 1}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg></span>
                                     <span className="owned-library-art" data-kind={kind}
@@ -508,7 +523,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                                 return <button key={kind} className={className}
                                     onClick={() => {
                                         if (!src) { edit(); return; }
-                                        setGalleryIndex(libraryImages.slice(0, index).filter(item => item.fullSources.length).length);
+                                        openViewer(fullSources, kind === 'front' ? 'Front cover' : title, kind === 'front');
                                     }}>{content}</button>;
                             })}
                         </div>
@@ -620,10 +635,10 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                 picker={{ ...romPicker, romPickerOpen: connected && romPickerOpen && !editMode, selectRom: selectGameRom, closeRomPicker: closeGameRomPicker }}
                 title={displayTitle} consoleName={platform.name} preview={false}
                 launchLabel={pendingLoadSlot.current === null ? 'Play' : 'Load save'} />
-            {boxOpen && boxFront && <PreviewBox front={boxFront} back={`${import.meta.env.BASE_URL}playroom/preview/mario3-back.jpg`}
+            {boxOpen && boxFront && previewBack && <PreviewBox front={boxFront} back={previewBack}
                 title={displayTitle} onClose={() => setBoxOpen(false)} />}
-            <PhotoViewer index={galleryIndex === -1 ? 0 : galleryIndex} onClose={() => setGalleryIndex(null)}
-                slides={galleryIndex === -1 && heroFull ? [{ src: heroFull, fallbackSrcs: heroFullFallbacks }] : slides} />
+            <PhotoViewer index={viewerSlides.length ? 0 : null} onClose={() => setViewerSlides([])}
+                slides={viewerSlides} hideSingleSlideNavigation />
         </>
     );
 }

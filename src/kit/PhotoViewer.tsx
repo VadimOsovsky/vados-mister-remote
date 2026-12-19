@@ -10,13 +10,14 @@ type PhotoViewerProps = {
     onClose: () => void;
     slides: (Slide & { fallbackSrcs?: string[] })[];
     crossOrigin?: React.ImgHTMLAttributes<HTMLImageElement>['crossOrigin'];
+    hideSingleSlideNavigation?: boolean;
 };
 
 export function PhotoViewer({ index, ...props }: PhotoViewerProps) {
     return index === null ? null : <OpenPhotoViewer key={index} index={index} {...props} />;
 }
 
-function OpenPhotoViewer({ index, onClose, slides, crossOrigin }: PhotoViewerProps & { index: number }) {
+function OpenPhotoViewer({ index, onClose, slides, crossOrigin, hideSingleSlideNavigation }: PhotoViewerProps & { index: number }) {
     const [failed, setFailed] = useState<string[]>([]);
     const [active, setActive] = useState<number>();
     const displaySlides = useMemo(() => {
@@ -29,6 +30,8 @@ function OpenPhotoViewer({ index, onClose, slides, crossOrigin }: PhotoViewerPro
     }, [slides, failed]);
 
     return <Lightbox open close={onClose} index={active ?? index}
+        render={hideSingleSlideNavigation && slides.length < 2
+            ? { buttonPrev: () => null, buttonNext: () => null } : undefined}
         plugins={[Zoom]} slides={displaySlides} on={{ view: ({ index: viewed }) => setActive(viewed) }}
         carousel={{ imageProps: (slide: Slide & { fallbackSrcs?: string[] }) => ({
             crossOrigin: isImageSlide(slide) ? coverImageCrossOrigin(slide.src) ?? crossOrigin : crossOrigin,
