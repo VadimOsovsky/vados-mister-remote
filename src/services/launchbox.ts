@@ -1,6 +1,7 @@
 import type { ConsoleKey, LaunchBoxGame, LaunchBoxImages } from '../types';
 import { PLATFORMS } from '../constants';
 import { getCustomGames } from '../lib/storage';
+import { completeNesCatalog } from '../lib/nesCatalog';
 
 const IMAGE_CDN = 'https://images.launchbox-app.com';
 const DB_NAME = 'launchbox-cache';
@@ -130,8 +131,9 @@ export async function loadPlatformGames(consoleKey: ConsoleKey, { requireCatalog
     try {
       const cached = await getCached(platform);
       if (cached) {
-        memoryCache.set(platform, cached);
-        return cached;
+        const games = platform === 'nes' ? completeNesCatalog(cached) : cached;
+        memoryCache.set(platform, games);
+        return games;
       }
     } catch {
       // IndexedDB not available, proceed to fetch.
@@ -146,7 +148,8 @@ export async function loadPlatformGames(consoleKey: ConsoleKey, { requireCatalog
     return [];
   }
 
-  const games: LaunchBoxGame[] = await res.json();
+  const catalog: LaunchBoxGame[] = await res.json();
+  const games = platform === 'nes' ? completeNesCatalog(catalog) : catalog;
   memoryCache.set(platform, games);
 
   if (base === '/') void setCache(platform, games).catch(() => undefined);
@@ -163,8 +166,9 @@ export async function loadCollectionGames(consoleKey: ConsoleKey, collectionIds:
   const customGames = getCustomGames(consoleKey).filter(g => collectionSet.has(g.id));
   if (requireCatalog && collectionIds.every(id => customGames.some(game => game.id === id))) return customGames;
   const allGames = await loadPlatformGames(consoleKey, { requireCatalog });
-  const lbGames = allGames.filter(g => collectionSet.has(g.id));
-  return [...lbGames, ...customGames];
+  // Prefer catalog metadata and consume each owned ID only once.
+  const lbGames = allGames.filter(g => collectionSet.delete(g.id));
+  return [...lbGames, ...customGames.filter(g => collectionSet.delete(g.id))];
 }
 
 /**

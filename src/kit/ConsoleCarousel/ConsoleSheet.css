@@ -131,6 +131,8 @@
 .console-picker-tab-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: 48px;
   flex: none;
   gap: 3px;
   margin-inline: var(--console-gutter);
@@ -139,6 +141,9 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--ink) 5%, var(--bg-primary));
 }
+
+.console-active-tab { display: grid; place-items: center; }
+.console-active-tab svg { width: 21px; height: 21px; }
 
 .console-picker-tab-list button {
   min-height: 44px;
@@ -168,7 +173,7 @@
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scroll-padding-block: 8px;
-  padding: 12px var(--console-gutter) 14px;
+  padding: 12px var(--console-gutter) var(--sheet-bottom-padding);
 }
 
 .console-picker-empty {
@@ -183,7 +188,7 @@
 .console-picker-section + .console-picker-section { margin-top: 18px; }
 
 .console-picker-section h3,
-.console-sheet-controls h3 {
+.console-panel h3 {
   margin: 0 0 6px;
   color: var(--text-secondary);
   font: var(--font-label-section);
@@ -251,11 +256,24 @@
 
 .console-picker-current svg { width: 14px; height: 14px; }
 
-.console-sheet-controls {
-  flex: none;
-  padding: 8px var(--console-gutter) var(--sheet-bottom-padding);
-  border-top: 1px solid var(--console-line);
+.console-panel {
+  container-type: inline-size;
 }
+
+.console-panel-model {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--console-line);
+  border-radius: 14px;
+  background: var(--console-wash);
+  color: var(--ink);
+  font: var(--font-label);
+}
+
+.console-panel-model img { width: 86px; height: 56px; object-fit: contain; }
 
 .console-sheet button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 
@@ -271,4 +289,5 @@
 
 @media (max-width: 360px) {
   .playroom-header .console-badge { gap: 6px; }
+  .console-picker-tab-list button { padding-inline: 3px; font: var(--font-label-section); }
 }

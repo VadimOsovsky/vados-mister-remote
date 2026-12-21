@@ -13,7 +13,7 @@ export function readCollectionGameCache(consoleKey: ConsoleKey, ids: string[]) {
         snapshots.set(consoleKey, saved);
     }
     const owned = new Set(ids);
-    return saved.filter(game => game && owned.has(game.id));
+    return saved.filter(game => game && owned.delete(game.id));
 }
 
 export function writeCollectionGameCache(consoleKey: ConsoleKey, games: LaunchBoxGame[]) {

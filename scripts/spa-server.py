@@ -24,6 +24,10 @@ from urllib.request import Request, urlopen
 
 
 STATE_ROUTE = "/api/playroom/state"
+NES_VIDEO_ROUTE = "/api/playroom/nes-video"
+NES_CONFIG = Path("/media/fat/config/NES.CFG")
+NES_VIDEO_LOCK = threading.Lock()
+NES_FILTER_BITS = {"rgb": 0x00, "av": 0x02}
 ARTWORK_ROUTE = "/api/playroom/artwork"
 ARTWORK_PATH = re.compile(ARTWORK_ROUTE + r"/([a-f0-9]{64}\.webp)")
 MAX_ARTWORK_BYTES = 12 * 1024 * 1024
@@ -35,6 +39,52 @@ CHEATS_LOCK = threading.Lock()
 MEDIA_ROOT = Path("/media")
 ACTIVE_GAME = Path("/tmp/ACTIVEGAME")
 MAX_NES_BYTES = 64 * 1024 * 1024
+
+
+def read_nes_config():
+    with NES_CONFIG.open("rb") as stream:
+        data = stream.read(17)
+    if len(data) != 16:
+        raise ValueError("Invalid NES.CFG size")
+    return data
+
+
+def write_verified(path, data, original=None):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()
+            if temporary.read_bytes() != data:
+                raise OSError("Temporary file verification failed")
+            # The core can also save its own settings while Playroom is running.
+            if original is not None and read_nes_config() != original:
+                raise OSError("NES.CFG changed during update")
+            os.replace(temporary, path)
+            if path.read_bytes() != data:
+                raise OSError("File verification failed")
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def nes_video(mode=None):
+    with NES_VIDEO_LOCK:
+        original = read_nes_config()
+        if mode is None:
+            # Premium TV also appears as AV. Reading must never normalize it.
+            return {0: "rgb", 2: "av", 4: "av"}[original[10] & 0x06]
+        updated = bytearray(original)
+        updated[10] = (updated[10] & 0xF9) | NES_FILTER_BITS[mode]
+        if updated != original:
+            backup = NES_CONFIG.with_suffix(".CFG.playroom.bak")
+            if not backup.exists():
+                write_verified(backup, original)
+            elif backup.stat().st_size != 16:
+                raise ValueError("Invalid NES backup")
+            write_verified(NES_CONFIG, updated, original)
+        return mode
 
 
 def nes_rom_path(value):
@@ -278,7 +328,7 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
             policy = "private, max-age=31536000, immutable"
         self.send_header("Cache-Control", policy)
         path = urlsplit(self.path).path
-        if path == STATE_ROUTE or path == ARTWORK_ROUTE or ARTWORK_PATH.fullmatch(path):
+        if path in (STATE_ROUTE, NES_VIDEO_ROUTE, ARTWORK_ROUTE) or ARTWORK_PATH.fullmatch(path):
             self.send_header("Vary", "Origin")
             if self.headers.get("Origin") == PAGES_ORIGIN:
                 self.send_header("Access-Control-Allow-Origin", PAGES_ORIGIN)
@@ -320,7 +370,7 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
-        methods = {STATE_ROUTE: {"GET", "PUT"}, ARTWORK_ROUTE: {"POST"}}
+        methods = {STATE_ROUTE: {"GET", "PUT"}, NES_VIDEO_ROUTE: {"GET", "PUT"}, ARTWORK_ROUTE: {"POST"}}
         if self.path not in methods:
             return self.send_error(404)
         if self.headers.get("Origin") != PAGES_ORIGIN:
@@ -332,8 +382,16 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
+    def handle_nes_video(self, mode=None):
+        try:
+            current = nes_video(mode)
+        except (OSError, ValueError, KeyError) as error:
+            self.log_error("NES video unavailable: %s", error)
+            return self.send_json(503, {"error": "NES video unavailable"})
+        return self.send_json(200, {"mode": current})
+
     def do_PUT(self):
-        if self.path != STATE_ROUTE:
+        if self.path not in (STATE_ROUTE, NES_VIDEO_ROUTE):
             return self.send_error(404)
 
         origin = self.headers.get("Origin")
@@ -345,9 +403,14 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
 
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= MAX_STATE_BYTES:
+            limit = 128 if self.path == NES_VIDEO_ROUTE else MAX_STATE_BYTES
+            if not 0 < length <= limit:
                 return self.send_error(413)
             update = json.loads(self.rfile.read(length))
+            if self.path == NES_VIDEO_ROUTE:
+                if not isinstance(update, dict) or set(update) != {"mode"} or update["mode"] not in NES_FILTER_BITS:
+                    return self.send_error(400)
+                return self.handle_nes_video(update["mode"])
             revision = update["revision"]
             values = update["values"]
             if type(revision) is not int or not isinstance(values, dict):
@@ -381,6 +444,8 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         request = urlsplit(self.path)
+        if request.path == NES_VIDEO_ROUTE:
+            return self.handle_nes_video()
         if request.path == ARTWORK_ROUTE or request.path.startswith(ARTWORK_ROUTE + "/"):
             return super().do_GET()
         if request.path == CHEATS_ROUTE:

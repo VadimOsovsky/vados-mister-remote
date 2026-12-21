@@ -1,0 +1,60 @@
+.console-setting,
+.console-setting-label,
+.console-choices button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font: var(--font-label);
+}
+
+.console-setting {
+  row-gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.console-setting-label svg { width: 18px; height: 18px; }
+
+.console-choices {
+  display: grid;
+  max-width: 100%;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(68px, 1fr);
+  padding: 3px;
+  border: 1px solid var(--console-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--bg-primary));
+}
+
+.console-choices button {
+  overflow-wrap: anywhere;
+  min-height: 44px;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.console-choices button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--console-wash));
+  background: var(--console-wash);
+}
+
+.console-choices svg { width: 14px; height: 14px; }
+
+.console-panel > section + section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--console-line);
+}
+
+.console-setting + .console-setting { margin-top: 8px; }
+
+@container (max-width: 340px) {
+  .console-setting-label { font: var(--font-label-section); }
+  .console-setting-label svg { display: none; }
+  .console-choices { grid-auto-columns: minmax(60px, 1fr); }
+}

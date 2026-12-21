@@ -45,6 +45,8 @@ export interface ConsoleControl {
 }
 
 // ── PLATFORM DEFINITION ──
+export type ConsoleSettingId = 'nesVideo';
+
 export interface PlatformDef {
   name: string;
   mediaLabel: string;        // Physical media name: Cartridge, Disk, Disc, etc.
@@ -60,6 +62,7 @@ export interface PlatformDef {
   collectionGroup?: ConsoleKey; // Share collection storage with another console
   imageUrl?: string;
   controls?: ConsoleControl[];
+  settings?: readonly ConsoleSettingId[];
   romGroup?: ConsoleKey;    // Share linked ROMs and their saves with another console
   launchPath?: string;        // Override: launch this file path instead of launchSystem()
   mglConfig?: {

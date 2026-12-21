@@ -4,10 +4,11 @@ import { Drawer } from 'vaul';
 import { BottomSheet } from '../BottomSheet';
 import { useCollectionState, usePlatform } from '../../state/collectionState';
 import { CONSOLE_GROUPS, CONSOLE_KEYS, PLATFORMS } from '../../constants';
-import { ChevronDownIcon } from '../../lib/icons';
+import { ChevronDownIcon, SettingsIcon } from '../../lib/icons';
 import { subscribeToValues } from '../../lib/sharedStorage';
 import { getCollectionIds } from '../../lib/storage';
 import { ConsoleControls } from './ConsoleControls';
+import { ConsoleSettings } from './ConsoleSettings';
 import type { ConsoleKey } from '../../types';
 import nesPhoto from '../../assets/consoles/nes.webp';
 import famicomPhoto from '../../assets/consoles/famicom.webp';
@@ -67,8 +68,6 @@ export function ConsoleSheet({ open, onOpenChange, onSwitch, onCloseAutoFocus }:
     onCloseAutoFocus: (event: Event) => void;
 }) {
     const activeConsole = useCollectionState(state => state.activeConsole);
-    const platform = PLATFORMS[activeConsole];
-
     function selectConsole(key: ConsoleKey) {
         if (key !== activeConsole) onSwitch(key);
         onOpenChange(false);
@@ -88,11 +87,6 @@ export function ConsoleSheet({ open, onOpenChange, onSwitch, onCloseAutoFocus }:
             </header>
 
             <ConsolePickerTabs activeConsole={activeConsole} onSelect={selectConsole} />
-
-            {!!platform.controls?.length && <section className="console-sheet-controls" aria-label={`${platform.name} controls`}>
-                <h3>{platform.name} controls</h3>
-                <ConsoleControls activeConsole={activeConsole} />
-            </section>}
         </BottomSheet>
     );
 }
@@ -110,12 +104,18 @@ function ConsolePickerTabs({ activeConsole, onSelect }: {
 }) {
     const snapshot = useSyncExternalStore(subscribeToValues, getCollectionConsoleKeys);
     const myConsoles = new Set(snapshot ? snapshot.split(',') : []);
+    const platform = PLATFORMS[activeConsole];
+    const hasPanel = !!platform.controls?.length || !!platform.settings?.length;
 
     return (
         <Tabs.Root className="console-picker-tabs" defaultValue={myConsoles.has(activeConsole) ? 'mine' : 'all'}>
-            <Tabs.List className="console-picker-tab-list" aria-label="Consoles to show" data-vaul-no-drag>
+            <Tabs.List className="console-picker-tab-list" aria-label="Consoles" data-vaul-no-drag>
                 <Tabs.Trigger value="mine">My consoles</Tabs.Trigger>
                 <Tabs.Trigger value="all">All consoles</Tabs.Trigger>
+                {hasPanel && <Tabs.Trigger value="active" className="console-active-tab"
+                    aria-label={`Manage ${platform.name}`} title={`Manage ${platform.name}`}>
+                    {SettingsIcon}
+                </Tabs.Trigger>}
             </Tabs.List>
             <ConsolePickerPanel value="mine">
                 {myConsoles.size > 0
@@ -125,11 +125,24 @@ function ConsolePickerTabs({ activeConsole, onSelect }: {
             <ConsolePickerPanel value="all">
                 <ConsolePickerGroups activeConsole={activeConsole} onSelect={onSelect} />
             </ConsolePickerPanel>
+            {hasPanel && <ConsolePickerPanel value="active">
+                <div className="console-panel" key={activeConsole}>
+                    <div className="console-panel-model">
+                        <img src={consolePhotos[activeConsole]} alt="" />
+                        <strong>{platform.name}</strong>
+                    </div>
+                    {!!platform.controls?.length && <section aria-label={`${platform.name} controls`}>
+                        <h3>Controls</h3>
+                        <ConsoleControls activeConsole={activeConsole} />
+                    </section>}
+                    <ConsoleSettings activeConsole={activeConsole} />
+                </div>
+            </ConsolePickerPanel>}
         </Tabs.Root>
     );
 }
 
-function ConsolePickerPanel({ value, children }: { value: 'mine' | 'all'; children: ReactNode }) {
+function ConsolePickerPanel({ value, children }: { value: 'mine' | 'all' | 'active'; children: ReactNode }) {
     return (
         <Tabs.Content value={value} className="console-picker-panel">
             <div className="console-sheet-body" data-vaul-no-drag ref={revealCurrentConsole}>{children}</div>
