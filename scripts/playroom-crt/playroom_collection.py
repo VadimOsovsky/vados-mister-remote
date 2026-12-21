@@ -148,7 +148,7 @@ def launch_game(path):
     mgl = ET.Element("mistergamedescription")
     ET.SubElement(mgl, "rbf").text = "_Console/NES"
     ET.SubElement(mgl, "option", name="System Type", value="NTSC")
-    ET.SubElement(mgl, "file", delay="2", type="f", index="1", path=path)
+    ET.SubElement(mgl, "file", delay="2", type="f", index="0", path=path)
     content = ET.tostring(mgl, encoding="unicode")
     escapes = {"\r": "r", "\n": "n", "\t": "t"}
     content = re.sub(r'[\^"|\[\]\r\n\t]', lambda match: "^" + escapes.get(match[0], match[0]), content)

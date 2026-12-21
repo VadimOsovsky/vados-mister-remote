@@ -1,16 +1,22 @@
 import type { PlatformDef } from '../types';
+import { readFamicomVideo } from '../lib/famicomVideo';
 import type { WizzoApi } from './wizzoApi';
 
 function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 }
 
-function buildMglXml({ setname, rbf, systemType, optionName }: NonNullable<PlatformDef['mglConfig']>, romPath: string): string {
+export function buildMglXml({ setname, rbf, systemType, optionName, famicomVideo }: NonNullable<PlatformDef['mglConfig']>, romPath?: string): string {
+  const filter = famicomVideo
+    ? `\n   <option name="Composite Filter" value="${readFamicomVideo() === 'rgb' ? 'Off' : 'RF'}"/>`
+    : '';
+  // Main matches the numeric suffix of FS. NES uses an unnumbered FS entry.
+  const index = rbf === '_Console/NES' ? 0 : 1;
+  const file = romPath ? `\n   <file delay="2" type="f" index="${index}" path="${escapeXml(romPath)}"/>` : '';
   const profile = setname ? `\n   <setname same_dir="1">${escapeXml(setname)}</setname>` : '';
   return `<mistergamedescription>
    <rbf>${escapeXml(rbf)}</rbf>${profile}
-   <option name="${optionName ?? 'System Type'}" value="${systemType}"/>
-   <file delay="2" type="f" index="1" path="${escapeXml(romPath)}"/>
+   <option name="${optionName ?? 'System Type'}" value="${systemType}"/>${filter}${file}
 </mistergamedescription>
 `
 }
@@ -67,7 +73,7 @@ export async function getActiveRomPath(url: string, signal?: AbortSignal): Promi
 
 export async function launchGameForPlatform(
   platform: PlatformDef,
-  romPath: string,
+  romPath: string | undefined,
   wizzoApi: WizzoApi,
 ): Promise<void> {
   if (platform.mglConfig) {
@@ -77,5 +83,6 @@ export async function launchGameForPlatform(
     await zaparooRequest(wizzoApi.zaparooWsUrl, 'launch', { text: `**mister.mgl:"${xml}"` });
     return;
   }
-  await wizzoApi.launchGame(romPath);
+  if (romPath) await wizzoApi.launchGame(romPath);
+  else await wizzoApi.launchSystem(platform.wizzoSystemId);
 }

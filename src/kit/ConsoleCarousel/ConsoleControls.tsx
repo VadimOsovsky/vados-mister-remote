@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PLATFORMS } from '../../constants';
+import { launchGameForPlatform } from '../../services/zaparooLauncher';
 import { useMisterState } from '../../state/misterState';
 import { ResetIcon, FlipDiskIcon, PowerIcon } from '../../lib/icons';
 import type { ConsoleKey, ConsoleControl } from '../../types';
@@ -21,7 +22,9 @@ export function ConsoleControls({ activeConsole }: { activeConsole: ConsoleKey }
     const press = (ctrl: ConsoleControl) => {
         navigator.vibrate?.(10);
         if (ctrl.type === 'launch') {
-            if (platform.launchPath) {
+            if (platform.mglConfig?.famicomVideo && !platform.launchPath) {
+                void launchGameForPlatform(platform, undefined, api);
+            } else if (platform.launchPath) {
                 api.launchGame(platform.launchPath);
             } else {
                 api.launchSystem(platform.wizzoSystemId);

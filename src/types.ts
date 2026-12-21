@@ -70,6 +70,7 @@ export interface PlatformDef {
     rbf: string;
     systemType: 'NTSC' | 'PAL' | 'Dendy';
     optionName?: 'Video Region';
+    famicomVideo?: boolean;
   };
 }
 

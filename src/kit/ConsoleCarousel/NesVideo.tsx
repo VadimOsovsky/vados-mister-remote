@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { readFamicomVideo, writeFamicomVideo } from '../../lib/famicomVideo';
+import { isSharedStorageReady, subscribeToSync, subscribeToValues } from '../../lib/sharedStorage';
+import { PLATFORMS } from '../../constants';
+import type { ConsoleKey } from '../../types';
 import { useMisterState } from '../../state/misterState';
 import { OsdIcon } from '../../lib/icons';
 import { ConsoleChoices, ConsoleSettingRow } from './ConsoleSettingRow';
@@ -23,7 +27,21 @@ async function requestMode(endpoint: string, mode?: Mode): Promise<Mode> {
     return data.mode;
 }
 
-export function NesVideo() {
+const famicomModes = [{ value: 'rf', label: 'RF' }, { value: 'rgb', label: 'RGB' }] as const;
+
+export function NesVideo({ activeConsole }: { activeConsole: ConsoleKey }) {
+    return PLATFORMS[activeConsole].mglConfig?.famicomVideo ? <FamicomButtons /> : <NesButtons />;
+}
+
+function FamicomButtons() {
+    const mode = useSyncExternalStore(subscribeToValues, readFamicomVideo);
+    const ready = useSyncExternalStore(subscribeToSync, isSharedStorageReady);
+    return <ConsoleSettingRow icon={OsdIcon} label={<span lang="ru">Видеосигнал Famicom</span>}>
+        <ConsoleChoices options={famicomModes} value={mode} disabled={!ready} onSelect={writeFamicomVideo} />
+    </ConsoleSettingRow>;
+}
+
+function NesButtons() {
     const api = useMisterState(state => state.api);
     const connected = useMisterState(state => state.connected);
     const proxy = import.meta.env.VITE_PLAYROOM_API_ORIGIN?.trim().replace(/\/+$/, '');
