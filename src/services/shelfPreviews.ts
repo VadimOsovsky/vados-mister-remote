@@ -1,8 +1,8 @@
 import { createStore } from 'zustand/vanilla';
 import type { GameOverrides, LaunchBoxGame } from '../types';
 import { COVER_KEYS, getCoverSources } from '../lib/gameArtwork';
-import { appStorage, canCacheArtwork } from '../lib/sharedStorage';
-import { coverImageUrl, isUploadedCover, uploadCover, uploadWebp } from './coverUploads';
+import { readPreview, writePreview } from './previewCache';
+import { coverImageUrl, isUploadedCover, prepareCover } from './coverUploads';
 import { getImageUrl, resolveImages } from './launchbox';
 
 type ShelfKey = 'boxFrontUrl' | 'cartridgeUrl';
@@ -55,25 +55,35 @@ async function createPreview(source: string) {
         const request = new URL(proxy);
         request.searchParams.set('url', request.searchParams.get('url') + '?visit=' + previewVisit.getState());
         const image = await download(request.href);
-        if (image.type === 'image/webp') return uploadWebp(image);
-        return uploadCover(image, 'preview');
+        if (image.type === 'image/webp') return image;
+        return prepareCover(image, 'preview');
     }
-    return uploadCover(await download(coverImageUrl(source)), 'preview');
+    return prepareCover(await download(coverImageUrl(source)), 'preview');
 }
 
-// Cache by input, separately from editable game data. A late response can never
-// replace a newer URL, a manual preview, or a translation edited on another device.
-function cacheKey(source: string) {
-    return 'artwork_preview:' + source;
+const database = 'mister-shelf-previews';
+const restoring = new Map<string, Promise<void>>();
+export const shelfImages = createStore<Record<string, Blob | null>>(() => ({}));
+
+async function saveImage(source: string, image: Blob) {
+    shelfImages.setState({ [source]: image });
+    await writePreview(database, 500, source, image).catch(() => {});
 }
 
-export function cachedPreview(source?: string) {
-    if (!source || source.startsWith('data:')) return;
-    const path = appStorage.getItem(cacheKey(source));
-    return path && isUploadedCover(path) ? path : undefined;
+// Concurrent shelf cards share one IndexedDB read per source.
+export function restorePreview(source: string): Promise<void> {
+    const pending = restoring.get(source);
+    if (pending) return pending;
+    if (shelfImages.getState()[source] !== undefined) return Promise.resolve();
+    const task = (async () => {
+        const image = await readPreview(database, source).catch(() => undefined);
+        shelfImages.setState({ [source]: image?.size ? image : null });
+    })().finally(() => restoring.delete(source));
+    restoring.set(source, task);
+    return task;
 }
 
-const queue = new Set<string>();
+const queue = new Map<string, boolean>();
 const active = new Map<string, number>();
 const retryAfter = new Map<string, number>();
 const refreshed = new Set<string>();
@@ -86,22 +96,25 @@ export function beginPreviewVisit() {
 }
 
 function needsPreview(source: string) {
-    return !cachedPreview(source) || (!isUploadedCover(source) && !refreshed.has(source));
+    return !refreshed.has(source);
 }
 
 function drain() {
-    for (const source of queue) {
+    for (const [source, ready] of queue) {
         if (active.size >= 2) return;
         if (active.has(source)) continue;
         queue.delete(source);
-        if (!canCacheArtwork() || !needsPreview(source)) continue;
-        const previous = cachedPreview(source);
+        if (!needsPreview(source)) continue;
         const visit = previewVisit.getState();
         active.set(source, visit);
-        void createPreview(source).then(path => {
-            if (visit !== previewVisit.getState() || !canCacheArtwork() || cachedPreview(source) !== previous) return;
-            refreshed.add(source);
-            if (path !== previous) appStorage.setItem(cacheKey(source), path);
+        void restorePreview(source).then(async () => {
+            if (visit !== previewVisit.getState()) return;
+            if (!isUploadedCover(source) || !shelfImages.getState()[source]) {
+                const image = ready ? await download(coverImageUrl(source)) : await createPreview(source);
+                if (!image.size || visit !== previewVisit.getState()) return;
+                await saveImage(source, image);
+            }
+            if (visit === previewVisit.getState()) refreshed.add(source);
         }).catch(() => {
             // Keep the original URL usable. Retry on a subsequent visit.
             if (visit === previewVisit.getState()) retryAfter.set(source, Date.now() + 60000);
@@ -112,12 +125,12 @@ function drain() {
     }
 }
 
-export function queuePreview(source?: string) {
+export function queuePreview(source?: string, ready = false) {
     if (!source || (!isUploadedCover(source) && !/^https:\/\//i.test(source)) ||
-        !canCacheArtwork() || active.get(source) === previewVisit.getState() || !needsPreview(source) ||
+        active.get(source) === previewVisit.getState() || !needsPreview(source) ||
         (retryAfter.get(source) ?? 0) > Date.now()) return;
     retryAfter.delete(source);
-    queue.add(source);
+    queue.set(source, ready);
     drain();
 }
 

@@ -26,7 +26,7 @@ export function coverImageCrossOrigin(src: string) {
         ? 'anonymous' as const : undefined;
 }
 
-export async function uploadCover(file: Blob, version: 'preview' | 'full') {
+export async function prepareCover(file: Blob, version: 'preview' | 'full') {
     let image: Blob;
     try {
         const bitmap = await createImageBitmap(file);
@@ -50,10 +50,14 @@ export async function uploadCover(file: Blob, version: 'preview' | 'full') {
         throw new Error('Could not open this image. Try a JPEG, PNG, or WebP file.');
     }
 
-    return uploadWebp(image);
+    return image;
 }
 
-export async function uploadWebp(image: Blob) {
+export async function uploadCover(file: Blob, version: 'preview' | 'full') {
+    return uploadWebp(await prepareCover(file, version));
+}
+
+async function uploadWebp(image: Blob) {
     try {
         const response = await fetch(apiOrigin + route, {
             method: 'POST', body: image, signal: AbortSignal.timeout(20000),
