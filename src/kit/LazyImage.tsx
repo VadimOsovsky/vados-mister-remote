@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './LazyImage.css';
 
-export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className, style, priority = false, crossOrigin }: {
+export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className, style, priority = false, preloaded = false, crossOrigin }: {
     src?: string;
     fallbackSrc?: string;
     fallbackSrcs?: string[];
@@ -9,6 +9,7 @@ export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className,
     className?: string;
     style?: React.CSSProperties;
     priority?: boolean;
+    preloaded?: boolean;
     crossOrigin?: React.ImgHTMLAttributes<HTMLImageElement>['crossOrigin'] | ((src: string) => React.ImgHTMLAttributes<HTMLImageElement>['crossOrigin']);
 }) {
     const [loadedSource, setLoadedSource] = useState<string>();
@@ -19,6 +20,7 @@ export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className,
         return <span className="card-art-placeholder" aria-hidden="true">🎮</span>;
     }
 
+    const ready = preloaded && imageSrc === src;
     return (
         <img
             key={imageSrc}
@@ -26,11 +28,11 @@ export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className,
             src={imageSrc}
             alt={alt}
             className={`lazy-image ${className || ''}`}
-            data-loaded={loadedSource === imageSrc}
+            data-loaded={ready || loadedSource === imageSrc}
             style={style}
-            loading={priority ? 'eager' : 'lazy'}
+            loading={ready || priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : undefined}
-            decoding="async"
+            decoding={ready ? 'sync' : 'async'}
             onLoad={() => setLoadedSource(imageSrc)}
             onError={() => setFailedSources(sources => [...sources, imageSrc])}
         />

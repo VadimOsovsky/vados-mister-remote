@@ -1,8 +1,9 @@
+import { resolveObjectURL } from 'node:buffer';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { refreshShelfPreviews } from '../src/lib/gameArtwork';
-import { beginPreviewVisit, shelfImages, previewProxy, queueGamePreviews, queuePreview, shelfSources } from '../src/services/shelfPreviews';
+import { beginPreviewVisit, shelfImages, restorePreview, previewProxy, queueGamePreviews, queuePreview, shelfSources } from '../src/services/shelfPreviews';
 import type { LaunchBoxGame } from '../src/types';
 
 const game = { images: { Japan: { front: 'front.jpg' }, World: { media: 'cart.png' } } } as LaunchBoxGame;
@@ -52,6 +53,12 @@ test('replacing a full image retires only its unchanged local preview', () => {
 });
 
 test('shelf refreshes on device without uploads or state writes', async t => {
+    const decoded: string[] = [];
+    Object.defineProperty(globalThis, 'Image', { configurable: true, value: class {
+        src = '';
+        async decode() { decoded.push(this.src); }
+    } });
+    t.after(() => Reflect.deleteProperty(globalThis, 'Image'));
     const requests: string[] = [];
     const visits: string[] = [];
     const pending = new Map<string, (response: Response) => void>();
@@ -65,7 +72,7 @@ test('shelf refreshes on device without uploads or state writes', async t => {
         requests.push(source);
         return new Promise<Response>(resolve => pending.set(source, resolve));
     });
-    const cached = (source: string) => shelfImages.getState()[source]?.text();
+    const cached = (source: string) => resolveObjectURL(shelfImages.getState()[source]!)?.text();
     const finish = async (source: string, id: string) => {
         pending.get(source)!(webp(id));
         await setImmediate();
@@ -81,6 +88,12 @@ test('shelf refreshes on device without uploads or state writes', async t => {
     assert.equal(await cached(front), 'a');
     assert.equal(await cached(cart), 'b');
     assert.equal(await cached(localized), 'c');
+    // Remount the collection without starting a new app visit.
+    const url = shelfImages.getState()[front]!;
+    await restorePreview(front);
+    queuePreview(front);
+    assert.equal(shelfImages.getState()[front], url);
+    assert.equal(decoded.length, 3);
     beginPreviewVisit();
     queuePreview(front);
     queuePreview(front);
@@ -91,6 +104,7 @@ test('shelf refreshes on device without uploads or state writes', async t => {
     await finish(front, 'd');
     queuePreview(front);
     assert.equal(await cached(front), 'd');
+    assert.equal(resolveObjectURL(url), undefined);
     assert.equal(await cached(cart), 'b');
     beginPreviewVisit();
     queuePreview(front);

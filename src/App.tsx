@@ -152,7 +152,7 @@ export default function MisterRemote() {
             <div className={`app ${platform.theme}`}>
                 <div className={isGamePage ? "app-content owned-game-layout" : "app-content"}>
                     <Routes>
-                        <Route path="/collection" element={collectionAvailable ? <CollectionPage onSelectGame={openGame} /> : offlineCollection} />
+                        <Route path="/collection" element={collectionAvailable ? <CollectionPage key={location.key} onSelectGame={openGame} /> : offlineCollection} />
                         <Route path="/collection/game/:gameId/cover-art" element={preview || (connected && storageReady) ? <Suspense fallback={<p role="status">Loading editor…</p>}><CoverArtPage /></Suspense> : offlineCollection} />
                         <Route path="/collection/game/:gameId" element={collectionAvailable ? <OwnedGameRoute /> : offlineCollection} />
                         <Route path="/store" element={<StorePage />} />

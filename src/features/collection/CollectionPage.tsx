@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useCollectionState, usePlatform } from '../../state/collectionState';
 import { useMisterWritable } from '../../state/misterState';
 import { useCollection } from '../../hooks/useCollection';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { DiskIcon, PlusIcon } from '../../lib/icons';
 import { PlayroomConsoleHeader } from '../../kit/PlayroomConsoleHeader';
 import { SearchBar } from './SearchBar';
@@ -16,15 +16,35 @@ import { readShelfMediaMode, writeShelfMediaMode } from './shelfView';
 import type { ConsoleKey, LaunchBoxGame } from '../../types';
 import './CollectionPage.css';
 
+type CollectionVisit = {
+    consoleKey: ConsoleKey;
+    search: string;
+    filter: 'all' | 'favorites' | 'completed';
+    scrollTop: number;
+    width: number;
+    row?: { gameId: string; gameIndex: number; rowOffset: number };
+};
+
+function readVisit(key: string, consoleKey: ConsoleKey): CollectionVisit | undefined {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+        if (saved?.consoleKey === consoleKey && ['all', 'favorites', 'completed'].includes(saved.filter)
+            && typeof saved.search === 'string' && Number.isFinite(saved.scrollTop)) return saved;
+    } catch { /* Session storage may be unavailable. */ }
+}
+
 export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBoxGame) => void }) {
     const navigate = useNavigate();
-    const [filter, setFilter] = useState<'all' | 'favorites' | 'completed'>('all');
     const activeConsole = useCollectionState(state => state.activeConsole);
+    const location = useLocation();
+    const storageKey = 'collection.visit.' + location.key + location.search;
+    const [visit, setVisit] = useState(() => readVisit(storageKey, activeConsole));
+    const [filter, setFilter] = useState<CollectionVisit['filter']>(visit?.filter ?? 'all');
     const setActiveConsole = useCollectionState(state => state.setActiveConsole);
     const platform = usePlatform();
     const beatenIds = useCollectionState(state => state.beatenIds);
     const favoriteIds = useCollectionState(state => state.favoriteIds);
-    const { language, games, recentGames, mockRecent, loading, loadError, preview, search, setSearch, filteredGames } = useCollection(activeConsole);
+    const { language, games, recentGames, mockRecent, loading, loadError, preview, search, setSearch, filteredGames } = useCollection(activeConsole, visit?.search);
     const writable = useMisterWritable() || preview;
     const completedGames = filteredGames.filter(game => beatenIds.includes(game.id));
     const favoriteGames = filteredGames.filter(game => favoriteIds.includes(game.id));
@@ -36,12 +56,49 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     const [showMedia, setShowMedia] = useState(readShelfMediaMode);
     const viewAction = showMedia ? 'Show boxes' : `Show ${platform.mediaLabel.toLowerCase()}s`;
 
+    function openGame(game: LaunchBoxGame, card?: HTMLButtonElement) {
+        const scroller = scrollRef.current;
+        if (scroller) {
+            const saved: CollectionVisit = {
+                consoleKey: activeConsole, filter, search, scrollTop: scroller.scrollTop, width: scroller.clientWidth,
+            };
+            const row = card?.closest('.game-grid-row');
+            if (row) {
+                saved.row = {
+                    gameId: game.id,
+                    gameIndex: displayedGames.indexOf(game),
+                    rowOffset: row.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop,
+                };
+            }
+            try { sessionStorage.setItem(storageKey, JSON.stringify(saved)); } catch { /* Optional navigation state. */ }
+        }
+        onSelectGame(game);
+    }
+
+    const anchor = visit?.consoleKey === activeConsole && visit.filter === filter && visit.search === search
+        ? visit.row : undefined;
+    const index = anchor ? displayedGames.findIndex(game => game.id === anchor.gameId) : -1;
+    const restore = anchor && displayedGames.length ? {
+        gameIndex: index >= 0 ? index : Math.min(anchor.gameIndex, displayedGames.length - 1),
+        rowOffset: anchor.rowOffset,
+        position: index === anchor.gameIndex ? visit : undefined,
+    } : undefined;
+
+    // Recently played cards sit above the virtualized rows.
+    useLayoutEffect(() => {
+        if (visit && !visit.row && !loading && visit.consoleKey === activeConsole && scrollRef.current) {
+            scrollRef.current.scrollTop = visit.scrollTop;
+        }
+    }, [visit, loading, activeConsole]);
+
     function toggleView() {
         setShowMedia(!showMedia);
         writeShelfMediaMode(!showMedia);
     }
 
     function switchConsole(key: ConsoleKey) {
+        setVisit(undefined);
+        scrollRef.current?.scrollTo(0, 0);
         setActiveConsole(key);
         setSearch('');
         setFilter('all');
@@ -54,7 +111,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
             <div className="page-scroll" ref={scrollRef}>
                 {!loading && recentGames.length > 0 && (
                     <RecentlyPlayed key={activeConsole} games={recentGames} consoleKey={activeConsole} showMedia={showMedia}
-                        preview={preview} mock={mockRecent} onSelect={onSelectGame} onHistoryChange={() => setHistoryVersion(version => version + 1)} />
+                        preview={preview} mock={mockRecent} onSelect={openGame} onHistoryChange={() => setHistoryVersion(version => version + 1)} />
                 )}
                 <div className="shelf-tools">
                     <div className="shelf-heading">
@@ -112,7 +169,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
                     )
                 )}
                 <GameGrid games={displayedGames} regions={platform.imageRegions} activeConsole={activeConsole} showMedia={showMedia}
-                    onSelect={onSelectGame} scrollRef={scrollRef} preview={preview} />
+                    onSelect={openGame} restore={restore} scrollRef={scrollRef} preview={preview} />
             </div>
 
             {writable && <AddGameSheet open={addSheetOpen} onOpenChange={setAddSheetOpen} />}

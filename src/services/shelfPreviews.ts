@@ -63,11 +63,27 @@ async function createPreview(source: string) {
 
 const database = 'mister-shelf-previews';
 const restoring = new Map<string, Promise<void>>();
-export const shelfImages = createStore<Record<string, Blob | null>>(() => ({}));
+// The URL belongs to the cached image, not to an individual card or route.
+export const shelfImages = createStore<Record<string, string | null>>(() => ({}));
 
-async function saveImage(source: string, image: Blob) {
-    shelfImages.setState({ [source]: image });
-    await writePreview(database, 500, source, image).catch(() => {});
+async function publishImage(source: string, image: Blob, visit?: number) {
+    const url = URL.createObjectURL(image);
+    try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+    } catch (error) {
+        URL.revokeObjectURL(url);
+        throw error;
+    }
+    if (visit !== undefined && visit !== previewVisit.getState()) {
+        URL.revokeObjectURL(url);
+        return false;
+    }
+    const previous = shelfImages.getState()[source];
+    shelfImages.setState({ [source]: url });
+    if (previous) URL.revokeObjectURL(previous);
+    return true;
 }
 
 // Concurrent shelf cards share one IndexedDB read per source.
@@ -77,7 +93,8 @@ export function restorePreview(source: string): Promise<void> {
     if (shelfImages.getState()[source] !== undefined) return Promise.resolve();
     const task = (async () => {
         const image = await readPreview(database, source).catch(() => undefined);
-        shelfImages.setState({ [source]: image?.size ? image : null });
+        if (image?.size && await publishImage(source, image).catch(() => false)) return;
+        shelfImages.setState({ [source]: null });
     })().finally(() => restoring.delete(source));
     restoring.set(source, task);
     return task;
@@ -112,7 +129,8 @@ function drain() {
             if (!isUploadedCover(source) || !shelfImages.getState()[source]) {
                 const image = ready ? await download(coverImageUrl(source)) : await createPreview(source);
                 if (!image.size || visit !== previewVisit.getState()) return;
-                await saveImage(source, image);
+                if (!await publishImage(source, image, visit)) return;
+                await writePreview(database, 500, source, image).catch(() => {});
             }
             if (visit === previewVisit.getState()) refreshed.add(source);
         }).catch(() => {

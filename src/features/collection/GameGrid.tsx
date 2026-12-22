@@ -44,7 +44,7 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     game: LaunchBoxGame;
     regions: string[];
     activeConsole: ConsoleKey;
-    onSelect: (game: LaunchBoxGame) => void;
+    onSelect: (game: LaunchBoxGame, card?: HTMLButtonElement) => void;
     recent?: { selected: boolean; time: ReactNode; mockSaves?: number };
     preview?: boolean;
 }) {
@@ -68,12 +68,12 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     return (
         <button type="button" aria-label={`${recent ? `Open ${displayTitle}` : displayTitle}${translation ? ' \u00b7 ' + translation.language : ''}${isBeaten ? ' · Completed' : ''}${playing ? ' · Now playing' : ''}`} aria-pressed={recent?.selected}
             className={`game-card${isBeaten ? ' beaten' : ''}`}
-            onClick={() => onSelect(game)}
+            onClick={event => onSelect(game, event.currentTarget)}
         >
             <span className="card-frame">
                 <span className="card-art-wrap">
                     <LazyImage src={frontSrc} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt="" className={displayMedia ? 'card-art card-media' : 'card-art'}
-                        priority={frontSrc?.endsWith('?collection-cover=1')}
+                        preloaded={frontSrc?.startsWith('blob:')} priority={frontSrc?.endsWith('?collection-cover=1')}
                         style={coverScale === undefined ? undefined : { scale: coverScale }} />
                     {alternate && alternate !== frontSrc && (
                         <img hidden alt="" crossOrigin={coverImageCrossOrigin(alternate)} fetchPriority="low" src={alternate} />
@@ -106,11 +106,11 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
     games: LaunchBoxGame[];
     regions: string[];
     activeConsole: ConsoleKey;
-    onSelect: (game: LaunchBoxGame) => void;
+    onSelect: (game: LaunchBoxGame, card?: HTMLButtonElement) => void;
     scrollRef?: RefObject<HTMLDivElement | null>;
     renderStoreCard?: (game: LaunchBoxGame) => ReactNode;
     preview?: boolean;
-    restore?: { gameIndex: number; rowOffset: number };
+    restore?: { gameIndex: number; rowOffset: number; position?: { width: number; scrollTop: number } };
 }) {
     const [visibleCount, setVisibleCount] = useState(() =>
         restore ? Math.ceil((restore.gameIndex + 1) / PAGE_SIZE) * PAGE_SIZE + PAGE_SIZE : PAGE_SIZE,
@@ -122,7 +122,9 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
     // Reset pagination when games list changes (console switch / search)
     useEffect(() => {
         if (previousGames.current === games) return;
+        const previous = previousGames.current;
         previousGames.current = games;
+        if (games.length === previous.length && games.every((game, i) => game.id === previous[i].id)) return;
         setVisibleCount(PAGE_SIZE);
     }, [games]);
 
@@ -164,11 +166,22 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
         scrollPaddingStart: restore?.rowOffset ?? 0,
     });
 
+    const totalSize = virtualizer.getTotalSize();
     useLayoutEffect(() => {
         if (!restore || restored.current || measuredMargin === undefined || !rowCount) return;
+        const scroller = scrollRef?.current;
+        if (scroller && restore.position?.width === scroller.clientWidth) {
+            // Wait for the first measured rows before clamping to the bottom of the list.
+            if (!virtualizer.getVirtualItems().length) return;
+            scroller.scrollTop = restore.position.scrollTop;
+            if (Math.abs(scroller.scrollTop - restore.position.scrollTop) < 1) {
+                restored.current = true;
+                return;
+            }
+        }
         restored.current = true;
         virtualizer.scrollToIndex(Math.floor(restore.gameIndex / columns), { align: 'start' });
-    }, [restore, measuredMargin, rowCount, virtualizer, columns]);
+    }, [restore, measuredMargin, rowCount, virtualizer, columns, scrollRef, totalSize]);
 
     // Load more when scrolling near the end
     const virtualItems = virtualizer.getVirtualItems();
@@ -185,7 +198,7 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
         <div
             ref={gridRef}
             className={renderStoreCard ? "game-grid shop-grid" : "game-grid shelf-grid"}
-            style={{ height: virtualizer.getTotalSize() }}
+            style={{ height: totalSize }}
         >
             {virtualItems.map(virtualRow => {
                 const startIndex = virtualRow.index * columns;

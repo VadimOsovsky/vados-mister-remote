@@ -11,7 +11,7 @@ import { PLATFORMS } from '../constants';
 
 import { getCollectionPreviewIds } from '../features/collection/collectionPreview';
 
-export function useCollection(activeConsole: ConsoleKey) {
+export function useCollection(activeConsole: ConsoleKey, initialSearch = '') {
     const collectionIds = useCollectionState(state => state.collectionIds);
     const [params] = useSearchParams();
     const preview = import.meta.env.DEV && params.get('preview') === '1';
@@ -21,7 +21,7 @@ export function useCollection(activeConsole: ConsoleKey) {
     }, [activeConsole, collectionIds, preview]);
     const cachedGames = useMemo(() => readCollectionGameCache(activeConsole, displayedIds), [activeConsole, displayedIds]);
     const [result, setResult] = useState<{ consoleKey: ConsoleKey; ids: string[]; games?: LaunchBoxGame[] }>();
-    const [search, setSearch] = useState('');
+    const [search, setSearch] = useState(initialSearch);
     const current = result?.consoleKey === activeConsole && result.ids === displayedIds ? result : undefined;
     const games = current?.games ?? cachedGames;
     const loading = !current && displayedIds.length > 0 && !games.length;
