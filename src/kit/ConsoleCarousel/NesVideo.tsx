@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { readFamicomVideo, writeFamicomVideo } from '../../lib/famicomVideo';
+import { type FamicomProfile, readFamicomVideo, writeFamicomVideo } from '../../lib/famicomVideo';
 import { isSharedStorageReady, subscribeToSync, subscribeToValues } from '../../lib/sharedStorage';
 import { PLATFORMS } from '../../constants';
 import type { ConsoleKey } from '../../types';
@@ -27,17 +27,21 @@ async function requestMode(endpoint: string, mode?: Mode): Promise<Mode> {
     return data.mode;
 }
 
-const famicomModes = [{ value: 'rf', label: 'RF' }, { value: 'rgb', label: 'RGB' }] as const;
-
 export function NesVideo({ activeConsole }: { activeConsole: ConsoleKey }) {
-    return PLATFORMS[activeConsole].mglConfig?.famicomVideo ? <FamicomButtons /> : <NesButtons />;
+    const profile = PLATFORMS[activeConsole].mglConfig?.famicomVideo;
+    return profile ? <FamicomButtons profile={profile} /> : <NesButtons />;
 }
 
-function FamicomButtons() {
-    const mode = useSyncExternalStore(subscribeToValues, readFamicomVideo);
+function FamicomButtons({ profile }: { profile: FamicomProfile }) {
+    const mode = useSyncExternalStore(subscribeToValues, () => readFamicomVideo(profile));
     const ready = useSyncExternalStore(subscribeToSync, isSharedStorageReady);
-    return <ConsoleSettingRow icon={OsdIcon} label={<span lang="ru">Видеосигнал Famicom</span>}>
-        <ConsoleChoices options={famicomModes} value={mode} disabled={!ready} onSelect={writeFamicomVideo} />
+    const options = [
+        { value: profile, label: profile === 'rf' ? 'RF' : 'Composite' },
+        { value: 'rgb', label: 'RGB' },
+    ] as const;
+    return <ConsoleSettingRow icon={OsdIcon} label={<span lang="ru">Видеосигнал</span>}>
+        <ConsoleChoices options={options} value={mode} disabled={!ready}
+            onSelect={next => writeFamicomVideo(profile, next)} />
     </ConsoleSettingRow>;
 }
 

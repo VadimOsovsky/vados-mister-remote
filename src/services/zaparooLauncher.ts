@@ -1,5 +1,5 @@
 import type { PlatformDef } from '../types';
-import { readFamicomVideo } from '../lib/famicomVideo';
+import { famicomFilter } from '../lib/famicomVideo';
 import type { WizzoApi } from './wizzoApi';
 
 function escapeXml(s: string): string {
@@ -8,7 +8,7 @@ function escapeXml(s: string): string {
 
 export function buildMglXml({ setname, rbf, systemType, optionName, famicomVideo }: NonNullable<PlatformDef['mglConfig']>, romPath?: string): string {
   const filter = famicomVideo
-    ? `\n   <option name="Composite Filter" value="${readFamicomVideo() === 'rgb' ? 'Off' : 'RF'}"/>`
+    ? `\n   <option name="Composite Filter" value="${famicomFilter(famicomVideo)}"/>`
     : '';
   // Main matches the numeric suffix of FS. NES uses an unnumbered FS entry.
   const index = rbf === '_Console/NES' ? 0 : 1;

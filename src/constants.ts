@@ -85,7 +85,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     nameRegions: ['Japan'],
     controls: [LAUNCH_CORE, RESET],
     settings: ['nesVideo'],
-    mglConfig: { ...NES_NTSC_MGL, famicomVideo: true },
+    mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'rf' },
   },
   fds: {
     name: 'FDS',
@@ -102,7 +102,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     controls: [LAUNCH_CORE, RESET, FLIP_DISK],
     launchPath: '/media/fat/games/NES/_fds_boot.fds',
     settings: ['nesVideo'],
-    mglConfig: { ...NES_NTSC_MGL, famicomVideo: true },
+    mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'rf' },
   },
   av_famicom: {
     name: 'AV Famicom',
@@ -118,7 +118,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     collectionGroup: 'famicom',
     controls: [LAUNCH_CORE, RESET],
     settings: ['nesVideo'],
-    mglConfig: NES_NTSC_MGL,
+    mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'composite' },
   },
   av_famicom_fds: {
     name: 'AV Famicom FDS',
@@ -136,7 +136,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     controls: [LAUNCH_CORE, RESET, FLIP_DISK],
     launchPath: '/media/fat/games/NES/_fds_boot.fds',
     settings: ['nesVideo'],
-    mglConfig: NES_NTSC_MGL,
+    mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'composite' },
   },
   dendy: {
     name: 'Dendy',

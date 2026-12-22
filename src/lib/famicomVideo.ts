@@ -1,17 +1,23 @@
+import type { PlatformDef } from '../types';
 import { appStorage } from './sharedStorage';
 
-const key = 'famicom_video';
-export type FamicomVideo = 'rf' | 'rgb';
+export type FamicomProfile = NonNullable<NonNullable<PlatformDef['mglConfig']>['famicomVideo']>;
+const storageKeys = { rf: 'famicom_video', composite: 'av_famicom_video' };
+const filters = { rf: 'RF', composite: 'Budget TV', rgb: 'Off' };
 
-export function readFamicomVideo(): FamicomVideo {
+export function readFamicomVideo(profile: FamicomProfile) {
     try {
-        return appStorage.getItem(key) === 'rgb' ? 'rgb' : 'rf';
+        if (appStorage.getItem(storageKeys[profile]) === 'rgb') return 'rgb';
     } catch {
-        // Launch with the console default when browser storage is unavailable.
-        return 'rf';
+        // Use the physical console's default if storage is unavailable.
     }
+    return profile;
 }
 
-export function writeFamicomVideo(mode: FamicomVideo) {
-    appStorage.setItem(key, mode);
+export function writeFamicomVideo(profile: FamicomProfile, mode: FamicomProfile | 'rgb') {
+    appStorage.setItem(storageKeys[profile], mode === 'rgb' ? mode : profile);
+}
+
+export function famicomFilter(profile: FamicomProfile) {
+    return filters[readFamicomVideo(profile)];
 }

@@ -22,8 +22,8 @@ export function ConsoleControls({ activeConsole }: { activeConsole: ConsoleKey }
     const press = (ctrl: ConsoleControl) => {
         navigator.vibrate?.(10);
         if (ctrl.type === 'launch') {
-            if (platform.mglConfig?.famicomVideo && !platform.launchPath) {
-                void launchGameForPlatform(platform, undefined, api);
+            if (platform.mglConfig?.famicomVideo) {
+                void launchGameForPlatform(platform, platform.launchPath, api);
             } else if (platform.launchPath) {
                 api.launchGame(platform.launchPath);
             } else {
