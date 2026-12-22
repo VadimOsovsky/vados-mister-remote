@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import './LazyImage.css';
 
-export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className, style, priority = false, preloaded = false, crossOrigin }: {
+export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], placeholder, alt, className, style, priority = false, preloaded = false, crossOrigin, onRatio }: {
+    placeholder?: React.ReactNode;
+    onRatio?: (ratio: number) => void;
     src?: string;
     fallbackSrc?: string;
     fallbackSrcs?: string[];
@@ -17,7 +19,7 @@ export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className,
     const imageSrc = [src, fallbackSrc, ...fallbackSrcs].find(source => source && !failedSources.includes(source));
 
     if (!imageSrc) {
-        return <span className="card-art-placeholder" aria-hidden="true">🎮</span>;
+        return placeholder ?? <span className="card-art-placeholder" aria-hidden="true">🎮</span>;
     }
 
     const ready = preloaded && imageSrc === src;
@@ -33,7 +35,10 @@ export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], alt, className,
             loading={ready || priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : undefined}
             decoding={ready ? 'sync' : 'async'}
-            onLoad={() => setLoadedSource(imageSrc)}
+            onLoad={({ currentTarget }) => {
+                setLoadedSource(imageSrc);
+                if (currentTarget.naturalHeight) onRatio?.(currentTarget.naturalWidth / currentTarget.naturalHeight);
+            }}
             onError={() => setFailedSources(sources => [...sources, imageSrc])}
         />
     );

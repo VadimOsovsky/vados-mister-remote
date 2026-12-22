@@ -1,14 +1,17 @@
 import { useShelfPreview } from '../../hooks/useShelfPreview';
 import { shelfSources } from '../../services/shelfPreviews';
+import { getCoverSources } from '../../lib/gameArtwork';
 import { TrophyIcon } from '../../lib/icons';
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { ConsoleKey, LaunchBoxGame } from '../../types';
 import { useCollectionState } from '../../state/collectionState';
 import { useIsGamePlaying } from '../../state/misterState';
 import { FavoriteBookmark } from './FavoriteBookmark';
 import { LazyImage } from '../../kit/LazyImage';
-import { resolveTitle } from '../../services/launchbox';
+import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchbox';
+import { shelfBoxSize, spineFile } from './shelfView';
+import './SpineShelf.css';
 import { PLATFORMS } from '../../constants';
 import { getSelectedTranslation, getGameOverrides, getSaveSlots, getGameSaveKey } from '../../lib/storage';
 import { coverImageCrossOrigin } from '../../services/coverUploads';
@@ -39,6 +42,107 @@ function getStoreColumns() {
     return Math.min(getShelfColumns(), 4);
 }
 
+function getSpineColumns() {
+    return Math.min(14, getShelfColumns() * 3 + 1);
+}
+
+function useBoxArt(game: LaunchBoxGame, regions: string[], activeConsole: ConsoleKey, preview?: boolean) {
+    const overrides = getGameOverrides(game.id, activeConsole);
+    const translation = getSelectedTranslation(game.id, activeConsole);
+    const displayTitle = translation?.title || overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
+    const localCover = preview ? getPreviewCover(activeConsole, game.id) : undefined;
+    const language = translation?.language ?? 'original';
+    const front = useShelfPreview(shelfSources(game, regions, overrides, language, 'boxFrontUrl', localCover), !!preview);
+    return { overrides, translation, displayTitle, language, front };
+}
+
+type ScanRatios = { front?: number; spine?: number; top?: number };
+
+function SpineRow({ games, columns, activeConsole, selectedId, setExpanded, ...props }: {
+    games: LaunchBoxGame[];
+    columns: number;
+    activeConsole: ConsoleKey;
+    selectedId?: string;
+    setExpanded: (id: string) => void;
+    regions: string[];
+    preview?: boolean;
+    onSelect: (game: LaunchBoxGame, card: HTMLButtonElement) => void;
+}) {
+    const [scans, setScans] = useState<Record<string, ScanRatios>>({});
+    const sizes = games.map(({ id }) => shelfBoxSize(activeConsole, scans[id]?.front, scans[id]?.spine, scans[id]?.top));
+    const fallback = shelfBoxSize(activeConsole);
+    // Reserve room for the widest open box so selecting a game never rescales the row.
+    const extent = Math.max(fallback.width, fallback.height);
+    const closed = sizes.reduce((sum, size) => sum + size.depth, (columns - games.length) * fallback.depth);
+    const extra = Math.max(...sizes.map(size => size.width * 1.1 - size.depth));
+    const scale = extent / (closed + extra);
+    return <div className="spine-row" style={{ fontSize: `min(${extent * 1.8}px, calc((min(100cqw - 24px, 940px)) * ${scale}))` }}>
+        {games.map((game, i) => {
+            const { width, height, depth } = sizes[i];
+            const selected = selectedId === game.id;
+            return <SpineBox {...props} key={game.id} game={game} activeConsole={activeConsole}
+                style={{ '--width': width / extent + 'em', '--height': height / extent + 'em', '--depth': depth / extent + 'em' } as CSSProperties}
+                scans={scans[game.id]} standOnEnd={sizes[i].standOnEnd}
+                measure={ratio => setScans(prev => ({ ...prev, [game.id]: { ...prev[game.id], ...ratio } }))}
+                selected={selected} toggle={() => setExpanded(selected ? '' : game.id)} />;
+        })}
+    </div>;
+}
+
+function SpineBox({ game, regions, activeConsole, preview, selected, toggle, onSelect, style, scans, standOnEnd, measure }: {
+    standOnEnd: boolean;
+    style: CSSProperties;
+    scans?: ScanRatios;
+    measure: (ratio: ScanRatios) => void;
+    game: LaunchBoxGame;
+    regions: string[];
+    activeConsole: ConsoleKey;
+    preview?: boolean;
+    selected: boolean;
+    toggle: () => void;
+    onSelect: (game: LaunchBoxGame, card: HTMLButtonElement) => void;
+}) {
+    const { displayTitle, front, overrides, language } = useBoxArt(game, regions, activeConsole, preview);
+    const [src, ...fallbacks] = front.urls;
+    const sideFile = spineFile(game, regions);
+    const topFile = spineFile(game, regions, 'top');
+    const [side, ...sideFallbacks] = getCoverSources(overrides, language, 'boxSpineUrl', 'preview', [sideFile && getImageUrl(sideFile)]);
+    const [top, ...topFallbacks] = getCoverSources(overrides, language, 'boxTopUrl', 'preview', [topFile && getImageUrl(topFile)]);
+    const logo = standOnEnd && (resolveImages(game, regions).clearLogo
+        || Object.values(game.images).find(images => images.clearLogo)?.clearLogo);
+    const logoUrl = logo && (logo.startsWith('r2_') ? 'https://gamesdb-images.launchbox.gg/' + logo : getImageUrl(logo));
+    return <>
+        <button type="button" className="spine-slot" data-on-end={standOnEnd} style={style} aria-label={displayTitle} aria-pressed={selected} onClick={toggle}>
+            <span className="spine-box" aria-hidden="true">
+                {standOnEnd && <span className="spine-top">
+                    <LazyImage src={top} fallbackSrcs={topFallbacks} crossOrigin={coverImageCrossOrigin} alt=""
+                        className={(scans?.top ?? 0) > 1 ? 'horizontal' : ''} onRatio={top => measure({ top })}
+                        placeholder={<>
+                            {(side || src) && <img className="spine-tint" src={side || src} alt="" />}
+                            <span>{displayTitle}</span>
+                            {logoUrl && <LazyImage className="spine-logo" src={logoUrl} alt="" />}
+                        </>} />
+                </span>}
+                <span className="spine-side">
+                    <LazyImage src={side} fallbackSrcs={sideFallbacks} crossOrigin={coverImageCrossOrigin} alt=""
+                        className={(scans?.spine ?? 0) > 1 ? 'horizontal' : ''} onRatio={spine => measure({ spine })}
+                        placeholder={<span>{displayTitle}</span>} />
+                </span>
+                <span className="spine-front">
+                    <span>{displayTitle}</span>
+                    <LazyImage src={src} fallbackSrcs={fallbacks} crossOrigin={coverImageCrossOrigin} alt=""
+                        onRatio={front => measure({ front })} />
+                </span>
+            </span>
+        </button>
+        {selected && <button type="button" className="spine-caption" aria-label={`Open ${displayTitle}`}
+            onClick={event => onSelect(game, event.currentTarget)}>
+            <strong>{displayTitle} ›</strong>
+            <small>{[game.publisher, game.year].filter(Boolean).join(' · ')}</small>
+        </button>}
+    </>;
+}
+
 export function GameCard({ game, regions, activeConsole, onSelect, preview, recent, showMedia }: {
     showMedia?: boolean;
     game: LaunchBoxGame;
@@ -51,12 +155,7 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     const beatenIds = useCollectionState(state => state.beatenIds);
     const favoriteIds = useCollectionState(state => state.favoriteIds);
     const playing = useIsGamePlaying(game.id, activeConsole);
-    const overrides = getGameOverrides(game.id, activeConsole);
-    const translation = getSelectedTranslation(game.id, activeConsole);
-    const displayTitle = translation?.title || overrides.title || resolveTitle(game, PLATFORMS[activeConsole].nameRegions);
-    const localCover = preview ? getPreviewCover(activeConsole, game.id) : undefined;
-    const language = translation?.language ?? 'original';
-    const front = useShelfPreview(shelfSources(game, regions, overrides, language, 'boxFrontUrl', localCover), !!preview);
+    const { overrides, translation, displayTitle, language, front } = useBoxArt(game, regions, activeConsole, preview);
     const media = useShelfPreview(shelfSources(game, regions, overrides, language, 'cartridgeUrl'), !!preview);
     const displayMedia = showMedia && media.urls.length > 0;
     const [frontSrc, ...fallbacks] = displayMedia ? [...media.urls, ...front.urls] : front.urls;
@@ -101,7 +200,8 @@ export function GameCard({ game, regions, activeConsole, onSelect, preview, rece
     );
 }
 
-export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, renderStoreCard, preview, restore, showMedia }: {
+export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, renderStoreCard, preview, restore, showMedia, showSpines }: {
+    showSpines?: boolean;
     showMedia?: boolean;
     games: LaunchBoxGame[];
     regions: string[];
@@ -132,7 +232,9 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
         () => games.slice(0, visibleCount),
         [games, visibleCount],
     );
-    const columns = useSyncExternalStore(subscribeShelfWidth, renderStoreCard ? getStoreColumns : getCollectionColumns);
+    const columns = useSyncExternalStore(subscribeShelfWidth, renderStoreCard ? getStoreColumns : showSpines ? getSpineColumns : getCollectionColumns);
+    const [expanded, setExpanded] = useState<string>();
+    const selectedId = expanded ?? (restore && games[restore.gameIndex]?.id);
     const rowCount = Math.ceil(visibleGames.length / columns);
 
     const [measuredMargin, setScrollMargin] = useState<number>();
@@ -197,7 +299,7 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
     return (
         <div
             ref={gridRef}
-            className={renderStoreCard ? "game-grid shop-grid" : "game-grid shelf-grid"}
+            className={renderStoreCard ? "game-grid shop-grid" : showSpines ? "game-grid spine-grid" : "game-grid shelf-grid"}
             style={{ height: totalSize }}
         >
             {virtualItems.map(virtualRow => {
@@ -209,11 +311,14 @@ export function GameGrid({ games, regions, activeConsole, onSelect, scrollRef, r
                         data-index={virtualRow.index}
                         className="game-grid-row"
                         style={{
-                            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                            gridTemplateColumns: showSpines ? undefined : `repeat(${columns}, minmax(0, 1fr))`,
                             transform: `translateY(${virtualRow.start - scrollMargin}px)`,
                         }}
                     >
-                        {Array.from({ length: columns }, (_, col) => {
+                        {showSpines ? <SpineRow games={visibleGames.slice(startIndex, startIndex + columns)}
+                            columns={columns} regions={regions} activeConsole={activeConsole} preview={preview}
+                            selectedId={selectedId} setExpanded={setExpanded} onSelect={onSelect} />
+                            : Array.from({ length: columns }, (_, col) => {
                             const game = visibleGames[startIndex + col];
                             if (!game) return null;
                             if (renderStoreCard) return renderStoreCard(game);

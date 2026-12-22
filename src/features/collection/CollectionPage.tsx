@@ -15,7 +15,7 @@ import { GameGrid } from './GameGrid';
 import { RecentlyPlayed } from './RecentlyPlayed';
 import { AddGameSheet } from './AddGameSheet';
 import { CollectionEmptyArt } from './CollectionEmptyArt';
-import { readShelfMediaMode, writeShelfMediaMode } from './shelfView';
+import { nextShelfView, readShelfView, writeShelfView } from './shelfView';
 import type { ConsoleKey, LaunchBoxGame, SortMode } from '../../types';
 import './CollectionPage.css';
 
@@ -59,8 +59,11 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     const isFiltered = Boolean(search) || filter !== 'all';
     const scrollRef = useRef<HTMLDivElement>(null);
     const [addSheetOpen, setAddSheetOpen] = useState(false);
-    const [showMedia, setShowMedia] = useState(readShelfMediaMode);
-    const viewAction = showMedia ? 'Show boxes' : `Show ${platform.mediaLabel.toLowerCase()}s`;
+    const [view, setView] = useState(readShelfView);
+    const showMedia = view === 'media';
+    const nextView = nextShelfView(view);
+    const viewAction = nextView === 'boxes' ? 'Show boxes' : nextView === 'spines' ? 'Show box spines'
+        : `Show ${platform.mediaLabel.toLowerCase()}s`;
 
     function openGame(game: LaunchBoxGame, card?: HTMLButtonElement) {
         const scroller = scrollRef.current;
@@ -104,8 +107,9 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     }
 
     function toggleView() {
-        setShowMedia(!showMedia);
-        writeShelfMediaMode(!showMedia);
+        setVisit(undefined);
+        setView(nextView);
+        writeShelfView(nextView);
     }
 
     function switchConsole(key: ConsoleKey) {
@@ -131,7 +135,9 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
                         <div className="shelf-actions">
                             <button type="button" className="shelf-view playroom-press" onClick={toggleView}
                                 aria-label={viewAction} title={viewAction}>
-                                {showMedia ? <svg viewBox="0 0 24 24" aria-hidden="true">
+                                {nextView === 'spines' ? <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 3h4v18H3zM10 3h4v18h-4zM17 3h4v18h-4z" />
+                                </svg> : nextView === 'boxes' ? <svg viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M4 5 8 2h12v17l-4 3H4zM4 5h12l4-3M16 5v17M7 9h6" />
                                 </svg> : platform.mediaLabel === 'Disc' ? <svg viewBox="0 0 24 24" aria-hidden="true">
                                     <circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="12" r="2.5" /><path d="m6 11 1-3 3-2m4 12 3-2 1-3" />
@@ -187,6 +193,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
                     )
                 )}
                 <GameGrid games={displayedGames} regions={platform.imageRegions} activeConsole={activeConsole} showMedia={showMedia}
+                    showSpines={view === 'spines'} key={view === 'spines' ? `spines:${activeConsole}` : 'cards'}
                     onSelect={openGame} restore={restore} scrollRef={scrollRef} preview={preview} />
             </div>
 

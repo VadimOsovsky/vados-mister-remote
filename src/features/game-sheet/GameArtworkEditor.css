@@ -5,7 +5,8 @@
 .artwork-language-label { display: block; margin-bottom: 6px; font: var(--font-label-section); }
 .artwork-language-select { cursor: pointer; }
 .artwork-editor-hint { margin: 10px 0 16px; color: var(--muted); font: var(--font-caption); }
-.artwork-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.artwork-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 760px) { .artwork-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .artwork-tile { display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); text-align: left; }
 .artwork-tile[data-state=active] { border: 2px solid var(--ink); padding: 7px 5px; background-color: color-mix(in srgb, var(--gold) 8%, var(--card)); }
 .artwork-tile-image { display: grid; place-items: center; height: 74px; margin-bottom: 8px; overflow: hidden; }

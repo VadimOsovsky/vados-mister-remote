@@ -11,6 +11,8 @@ export function ArtworkPlaceholder({ kind, disk = false }: { kind: ArtworkKind; 
             <g opacity=".55"><rect x="17" y="11" width="14" height="9" rx="1" /><path d="m17 18 4-4 4 4 3-2 3 3" /></g>
             {plus}
         </>}
+        {kind === 'boxSpineUrl' && <rect x="18" y="5" width="12" height="38" rx="1" strokeDasharray="2.5 2.5" />}
+        {kind === 'boxTopUrl' && <rect x="5" y="18" width="38" height="12" rx="1" strokeDasharray="2.5 2.5" />}
         {kind === 'boxBackUrl' && <>
             <rect x="11" y="5" width="26" height="38" rx="1" strokeDasharray="2.5 2.5" />
             <path d="M17 11h14M17 15h14M17 19h9" opacity=".55" />

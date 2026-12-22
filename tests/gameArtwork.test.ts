@@ -6,6 +6,19 @@ import { appStorage } from '../src/lib/sharedStorage';
 import { collectionCoverUrl } from '../src/services/coverUploads';
 import type { GameOverrides } from '../src/types';
 
+test('side and top scans are stored separately and inherit language overrides independently', () => {
+    const artwork = cleanGameOverrides({
+        boxSpineUrl: ' side.jpg ', boxTopUrl: 'top.jpg', boxTopPreviewUrl: 'top-small.jpg',
+        artworkByLanguage: { Japanese: { boxTopUrl: 'jp-top.jpg', boxSpinePreviewUrl: 'jp-side-small.jpg' } },
+    });
+    assert.equal(resolveGameArtwork(artwork, 'Japanese').boxSpineUrl, 'side.jpg');
+    assert.deepEqual(getCoverSources(artwork, 'Japanese', 'boxTopUrl', 'preview', ['catalog-top.jpg']),
+        ['jp-top.jpg', 'top-small.jpg', 'top.jpg', 'catalog-top.jpg']);
+    assert.deepEqual(getCoverSources(artwork, 'Japanese', 'boxSpineUrl', 'preview', ['catalog-side.jpg']),
+        ['jp-side-small.jpg', 'side.jpg', 'catalog-side.jpg']);
+    assert.deepEqual(getCoverSources({ boxSpineUrl: 'side.jpg' }, 'original', 'boxTopUrl', 'preview'), []);
+});
+
 test('S3 back thumbnails are skipped while full back covers and front thumbnails still work', () => {
     const root = 'https://mister-remote-assets.s3.cloud.ru/nes/smb1/';
     const original = 'https://s3.cloud.ru/mister-remote-assets/nes/smb1/smb1_box_back_s.png';

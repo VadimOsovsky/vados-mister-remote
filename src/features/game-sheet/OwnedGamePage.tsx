@@ -38,7 +38,7 @@ import { getPreviewCover, getPreviewScreenshot } from '../collection/previewCove
 import { PlayroomHeader } from '../../kit/PlayroomHeader';
 import { LazyImage } from '../../kit/LazyImage';
 import { libraryDimensions } from './libraryDimensions';
-import { readShelfMediaMode } from '../collection/shelfView';
+import { readShelfView } from '../collection/shelfView';
 import { PreviewBox } from './PreviewBox';
 import './OwnedGamePage.css';
 
@@ -173,7 +173,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
         'boxFrontUrl', localFront), preview, true);
     const cartridge = useShelfPreview(shelfSources(selectedGame, regions, overrides, gameArtworkLanguage,
         'cartridgeUrl'), preview, true);
-    const displayMedia = readShelfMediaMode() && cartridge.urls.length > 0;
+    const displayMedia = readShelfView() === 'media' && cartridge.urls.length > 0;
     const heroSources = displayMedia ? [...cartridge.urls, ...front.urls] : front.urls;
     const [heroPreview, ...heroFallbacks] = heroSources;
     const boxFront = preview && activeConsole === 'nes_ntsc' && selectedGame.id === '112'

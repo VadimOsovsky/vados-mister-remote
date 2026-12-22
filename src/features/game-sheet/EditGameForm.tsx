@@ -10,6 +10,7 @@ import { getSelectedTranslation, setTranslationTitle, getGameOverrides, setGameO
 import { getImageUrl, resolveImages, resolveTitle } from '../../services/launchbox';
 import { PLATFORMS } from '../../constants';
 import { GameArtworkEditor } from './GameArtworkEditor';
+import { spineFile } from '../collection/shelfView';
 import { cleanGameOverrides, refreshShelfPreviews } from '../../lib/gameArtwork';
 import './EditGameForm.css';
 
@@ -24,9 +25,13 @@ export function EditGameForm({ game, regions, activeConsole, onSave, onCancel, o
     initialField?: 'rom';
 }) {
     const images = resolveImages(game, regions);
+    const side = spineFile(game, regions);
+    const top = spineFile(game, regions, 'top');
     const defaultCovers = {
         boxFrontUrl: images.front ? getImageUrl(images.front) : undefined,
         boxBackUrl: images.back ? getImageUrl(images.back) : undefined,
+        boxSpineUrl: side && getImageUrl(side),
+        boxTopUrl: top && getImageUrl(top),
     };
     const [translation] = useState(() => isNew ? undefined : getSelectedTranslation(game.id, activeConsole));
     const [draft, setDraft] = useState<GameOverrides>(() => {

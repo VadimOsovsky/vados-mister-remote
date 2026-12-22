@@ -1,0 +1,218 @@
+.spine-grid { container-type:inline-size; overflow-x:clip }
+.spine-grid .game-grid-row {
+  display:block;
+  padding:0 12px 64px;
+}
+
+/* One em is the physical long edge of the console's standard box. */
+.spine-row {
+  position:relative;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  padding-top:.12em;
+  max-width:940px;
+  margin:auto;
+}
+.spine-row::after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:calc(100% - 3px) 0 auto;
+  height:13px;
+  background:linear-gradient(#fbfaf7 0 5px,#fff 5px 6px,#d1d1cb 6px,#b6b7b2);
+  border-radius:2px;
+  box-shadow:0 1px 1px #23251d42,0 6px 9px -4px #23251d55,0 14px 18px -10px #23251d33;
+}
+.spine-slot {
+  --turn:480ms cubic-bezier(.36,0,.2,1) 110ms;
+  /* The pressed button's brightness filter creates its own stacking context. */
+  z-index:1;
+  display:flex;
+  justify-content:center;
+  flex:none;
+  font-size:inherit;
+  width:var(--depth);
+  height:var(--height);
+  background:none;
+  border:0;
+  transition:width 480ms cubic-bezier(.44,0,.32,1) 110ms,margin var(--turn),z-index 0s 600ms;
+}
+.spine-slot[aria-pressed=true] {
+  z-index:2;
+  width:var(--width);
+  margin-inline:calc(var(--width) * .05);
+  transition:width 480ms cubic-bezier(.27,0,.16,1) 110ms,margin var(--turn);
+}
+.spine-slot:is(:active,.is-key-pressed) { z-index:3 }
+.spine-box {
+  position:relative;
+  flex:none;
+  width:var(--width);
+  height:var(--height);
+  pointer-events:none;
+  transform-style:preserve-3d;
+  transform:perspective(5em) translateZ(calc(var(--width) / -2)) rotateY(90deg);
+  transition:transform var(--turn),translate 170ms ease-out 430ms,scale 170ms ease-out 430ms;
+}
+.spine-slot[aria-pressed=true] .spine-box {
+  transform:perspective(5em) translateZ(calc(var(--depth) / -2)) rotateY(0deg);
+  translate:0 -2.75%;
+  scale:1.075;
+  transition:transform var(--turn),translate 180ms ease-out,scale 180ms ease-out;
+}
+.spine-side,.spine-front,.spine-top {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  background:var(--ink);
+  color:var(--card);
+  border-radius:1.6px;
+  overflow:hidden;
+  backface-visibility:hidden;
+  box-shadow:0 2px 2px #19140f55,2px 1px 3px #19140f22;
+}
+.spine-side {
+  width:var(--depth);
+  left:calc((var(--width) - var(--depth)) / 2);
+  transform:rotateY(-90deg) translateZ(calc(var(--width) / 2));
+}
+.spine-front {
+  transform:translateZ(calc(var(--depth) / 2));
+  box-shadow:0 2px 2px #21170d55,3px 4px 6px -2px #21170d44,6px 0 12px -6px #21170d55;
+}
+.spine-box img,.spine-box > span::after {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.spine-side img.horizontal {
+  width:var(--height);
+  height:var(--depth);
+  transform-origin:top left;
+  transform:translateX(var(--depth)) rotate(90deg);
+}
+.spine-box > span::after {
+  content:"";
+  background:linear-gradient(90deg,#18120e66,#fff3 1px,transparent 2px,
+    transparent calc(100% - 2px),#15100e38 calc(100% - 1px),#100c0970);
+  box-shadow:inset 0 1px #fff3,inset 0 -1px #0004;
+}
+.spine-box .card-art-placeholder { display:none }
+.spine-side > span,.spine-top > span {
+  writing-mode:vertical-rl;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-height:94%;
+  font:600 .06em/1.1 var(--font-family-ui);
+}
+
+/* A wide Famicom box rolls about its front normal before turning toward us. */
+.spine-row:has([data-on-end=true]) {
+  /* The diagonal passes through vertical midway through the roll. */
+  padding-top:.35em;
+}
+@property --fc-roll {
+  syntax:"<angle>";
+  inherits:false;
+  initial-value:0deg;
+}
+@property --fc-turn {
+  syntax:"<angle>";
+  inherits:false;
+  initial-value:0deg;
+}
+.spine-slot[data-on-end=true] {
+  height:var(--width);
+  align-items:flex-end;
+  transition:width 390ms ease-in-out,margin 390ms ease-in-out,z-index 0s 800ms;
+}
+.spine-slot[data-on-end=true][aria-pressed=true] {
+  transition:width 390ms ease-in-out 365ms,margin 390ms ease-in-out 365ms;
+}
+.spine-slot[data-on-end=true] .spine-box {
+  --fc-roll:90deg;
+  --fc-turn:90deg;
+  /* Track the lowest corner and the nearest edge throughout both rotations. */
+  --rise:calc(var(--width) * sin(var(--fc-roll)) + var(--height) * cos(var(--fc-roll)));
+  --reach:calc(var(--width) * cos(var(--fc-roll)) + var(--height) * sin(var(--fc-roll)));
+  --offset:calc(var(--reach) * sin(var(--fc-turn)) + var(--depth) * cos(var(--fc-turn)));
+  transform:perspective(5em) translateY(calc((var(--height) - var(--rise)) / 2))
+    translateZ(calc(var(--offset) / -2)) rotateY(var(--fc-turn)) rotateZ(calc(-1 * var(--fc-roll)));
+  transition:--fc-turn 360ms ease-in-out, --fc-roll 330ms ease-in-out 370ms,
+    translate 160ms ease-out 620ms, scale 160ms ease-out 620ms;
+}
+.spine-slot[data-on-end=true][aria-pressed=true] .spine-box {
+  --fc-roll:0deg;
+  --fc-turn:0deg;
+  transition:--fc-roll 330ms ease-in-out 85ms, --fc-turn 360ms ease-in-out 425ms,
+    translate 160ms ease-out, scale 160ms ease-out;
+}
+.spine-top {
+  height:var(--width);
+  width:var(--depth);
+  top:calc((var(--height) - var(--width)) / 2);
+  left:calc((var(--width) - var(--depth)) / 2);
+  transform:rotateZ(90deg) rotateY(-90deg) translateZ(calc(var(--height) / 2));
+}
+.spine-top .spine-tint {
+  filter:blur(.055em) saturate(1.15);
+  scale:1.8;
+  object-fit:cover;
+  object-position:left top;
+}
+.spine-top .spine-logo,.spine-top img.horizontal {
+  width:var(--width);
+  height:var(--depth);
+  transform-origin:top left;
+  transform:translateX(var(--depth)) rotate(90deg);
+}
+.spine-top .spine-logo {
+  object-fit:contain;
+  padding:.008em .05em;
+  filter:drop-shadow(0 1px 1px #0006);
+}
+.spine-top > span {
+  position:relative;
+  text-shadow:0 1px 3px #000,0 0 2px #000;
+}
+.spine-top:has(.spine-logo[data-loaded=true]) > span { visibility:hidden }
+.spine-front > span {
+  font:600 .085em/1.2 var(--font-family-ui);
+  padding:8px;
+  overflow-wrap:anywhere;
+}
+.spine-caption {
+  position:absolute;
+  top:calc(100% + 13px);
+  max-width:100%;
+  height:46px;
+  padding:0 12px;
+  border:0;
+  background:none;
+  color:var(--ink);
+  font:var(--font-label);
+}
+.spine-caption :is(strong,small) {
+  display:block;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.spine-caption small { color:var(--muted); font:var(--font-caption) }
+@media(hover:hover) {
+  .spine-slot:hover .spine-side { filter:brightness(1.09) }
+  .spine-caption:hover strong { text-decoration:underline }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .spine-caption { animation:spine-title 200ms ease-out 230ms backwards }
+  @keyframes spine-title { from { opacity:0; transform:translateY(3px) } }
+}
+@media(prefers-reduced-motion:reduce) {
+  .spine-grid .spine-slot[data-on-end][aria-pressed],
+  .spine-grid .spine-slot[data-on-end][aria-pressed] .spine-box { transition:none }
+}

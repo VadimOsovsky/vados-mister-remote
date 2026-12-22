@@ -77,6 +77,8 @@ export interface PlatformDef {
 // ── LAUNCHBOX ──
 export interface LaunchBoxImages {
   media?: string;
+  spine?: string;
+  top?: string;
   front?: string;
   back?: string;
   screenshot?: string;
@@ -104,6 +106,10 @@ export interface GameArtwork {
   boxFrontPreviewUrl?: string;
   boxBackUrl?: string;
   boxBackPreviewUrl?: string;
+  boxSpineUrl?: string;
+  boxSpinePreviewUrl?: string;
+  boxTopUrl?: string;
+  boxTopPreviewUrl?: string;
   cartridgeUrl?: string;
   cartridgePreviewUrl?: string;
   manualUrl?: string;

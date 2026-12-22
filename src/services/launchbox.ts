@@ -5,7 +5,7 @@ import { completeNesCatalog } from '../lib/nesCatalog';
 
 const IMAGE_CDN = 'https://images.launchbox-app.com';
 const DB_NAME = 'launchbox-cache';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 const STORE_NAME = 'platforms';
 const base = import.meta.env?.BASE_URL ?? '/';
 

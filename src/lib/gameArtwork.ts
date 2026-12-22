@@ -4,6 +4,8 @@ import { coverImageUrl, isUploadedCover } from '../services/coverUploads';
 export const COVER_KEYS = {
     boxFrontUrl: 'boxFrontPreviewUrl',
     boxBackUrl: 'boxBackPreviewUrl',
+    boxSpineUrl: 'boxSpinePreviewUrl',
+    boxTopUrl: 'boxTopPreviewUrl',
     cartridgeUrl: 'cartridgePreviewUrl',
 } as const;
 
@@ -13,7 +15,7 @@ export type CoverKey = keyof typeof COVER_KEYS;
 export function refreshShelfPreviews(draft: GameOverrides, previous: GameOverrides) {
     function refresh(next: GameArtwork, old?: GameArtwork) {
         if (!old) return;
-        for (const key of ['boxFrontUrl', 'cartridgeUrl'] as const) {
+        for (const key of ['boxFrontUrl', 'cartridgeUrl', 'boxSpineUrl', 'boxTopUrl'] as const) {
             const preview = COVER_KEYS[key];
             const path = next[preview];
             if (next[key] && next[key] !== old[key] && path && path === old[preview] && isUploadedCover(path)) {
@@ -27,7 +29,11 @@ export function refreshShelfPreviews(draft: GameOverrides, previous: GameOverrid
     }
 }
 
-export const ARTWORK_KEYS = ['boxFrontUrl', 'boxFrontPreviewUrl', 'boxBackUrl', 'boxBackPreviewUrl', 'cartridgeUrl', 'cartridgePreviewUrl', 'manualPhotoUrl', 'manualUrl'] as const;
+export const ARTWORK_KEYS = [
+    'boxFrontUrl', 'boxFrontPreviewUrl', 'boxBackUrl', 'boxBackPreviewUrl',
+    'boxSpineUrl', 'boxSpinePreviewUrl', 'boxTopUrl', 'boxTopPreviewUrl',
+    'cartridgeUrl', 'cartridgePreviewUrl', 'manualPhotoUrl', 'manualUrl',
+] as const;
 
 export function getCoverSources(overrides: GameOverrides, language: string, cover: CoverKey,
     version: 'preview' | 'full', defaults: (string | undefined)[] = []): string[] {
@@ -64,7 +70,8 @@ export function resolveGameArtwork(overrides: GameOverrides, language = 'origina
     const localized = language === 'original' ? undefined : overrides.artworkByLanguage?.[language];
     return Object.fromEntries(ARTWORK_KEYS.flatMap(key => {
         const value = localized?.[key]?.trim() || overrides[key];
-        return value === undefined && key.endsWith('PreviewUrl') ? [] : [[key, value]];
+        const optional = key.endsWith('PreviewUrl') || key === 'boxSpineUrl' || key === 'boxTopUrl';
+        return value === undefined && optional ? [] : [[key, value]];
     }));
 }
 

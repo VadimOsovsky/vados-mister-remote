@@ -7,6 +7,11 @@ const formats: Record<string, { width: number; height: number }> = catalog.forma
 const variants: Record<string, { formats: string[]; byGameId: Record<string, string> }> = catalog.manualVariants;
 const fallbackManual = { width: '80%', height: '80%' };
 
+export function libraryBoxSize(consoleKey: ConsoleKey) {
+    const box = profiles[catalog.consoles[consoleKey]]?.box;
+    return box ? formats[box] : undefined;
+}
+
 function manualLength(profileId: string, gameId: string, ratio: number) {
     const profile = profiles[profileId];
     if (!profile.manual || !profile.box) return;

@@ -29,6 +29,8 @@ export function GameArtworkEditor({ draft, defaultCovers, mediaLabel, initialLan
     const assets = [
         { key: 'boxFrontUrl', label: 'Front cover', previewKey: COVER_KEYS.boxFrontUrl },
         { key: 'boxBackUrl', label: 'Back cover', previewKey: COVER_KEYS.boxBackUrl },
+        { key: 'boxSpineUrl', label: 'Side spine', previewKey: COVER_KEYS.boxSpineUrl },
+        { key: 'boxTopUrl', label: 'Top spine', previewKey: COVER_KEYS.boxTopUrl },
         { key: 'cartridgeUrl', label: mediaLabel, previewKey: COVER_KEYS.cartridgeUrl },
         { key: 'manualPhotoUrl', label: 'Manual' },
     ] as const;
