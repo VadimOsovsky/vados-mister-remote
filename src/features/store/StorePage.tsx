@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useCollectionState, usePlatform } from '../../state/collectionState';
 import { useStore } from '../../hooks/useStore';
 import { PlayroomConsoleHeader } from '../../kit/PlayroomConsoleHeader';
+import { GameSortButtons } from '../collection/GameSortButtons';
 import { SearchBar } from '../collection/SearchBar';
 import { GameGrid } from '../collection/GameGrid';
 import { StoreCard } from './StoreCard';
@@ -11,12 +12,6 @@ import type { ConsoleKey, LaunchBoxGame, SortMode } from '../../types';
 import { StoreHeart } from './StoreHeart';
 import { readStoreSort } from '../../lib/storage';
 import './StorePage.css';
-
-const sorts: { mode: SortMode; label: string }[] = [
-    { mode: 'popular', label: 'Popular' },
-    { mode: 'year', label: 'Release year' },
-    { mode: 'title', label: 'A–Z' },
-];
 
 type StoreVisit = {
     consoleKey: ConsoleKey;
@@ -127,11 +122,7 @@ function StoreCatalog({ visitKey }: { visitKey: string }) {
                         </div>
                         <SearchBar value={search} onChange={setSearch} placeholder="Find a new favorite" />
                         <div className="shelf-filters store-sorts" role="group" aria-label="Sort and filter games">
-                            {sorts.map(({ mode, label }) => (
-                                <button key={mode} type="button" className="playroom-press" aria-pressed={sort === mode} onClick={() => setSort(mode)}>
-                                    {mode === 'popular' && <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" /></svg>}{label}
-                                </button>
-                            ))}
+                            <GameSortButtons sort={sort} onChange={setSort} />
                             <button type="button" className="playroom-press" aria-pressed={favoritesOnly} onClick={() => {
                                 setFavoritesOnly(value => !value);
                                 setReturnVisit(undefined);

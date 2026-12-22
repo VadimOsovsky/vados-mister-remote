@@ -5,6 +5,9 @@ import { useCollection } from '../../hooks/useCollection';
 import { useLocation, useNavigate } from 'react-router';
 import { DiskIcon, PlusIcon } from '../../lib/icons';
 import { PlayroomConsoleHeader } from '../../kit/PlayroomConsoleHeader';
+import { GameSortButtons } from './GameSortButtons';
+import { SORT_FNS } from '../../services/sorting';
+import { readCollectionSort, writeCollectionSort } from '../../lib/storage';
 import { SearchBar } from './SearchBar';
 import { ShelfLanguage } from './ShelfLanguage';
 import { FavoriteStar } from './FavoriteBookmark';
@@ -13,12 +16,13 @@ import { RecentlyPlayed } from './RecentlyPlayed';
 import { AddGameSheet } from './AddGameSheet';
 import { CollectionEmptyArt } from './CollectionEmptyArt';
 import { readShelfMediaMode, writeShelfMediaMode } from './shelfView';
-import type { ConsoleKey, LaunchBoxGame } from '../../types';
+import type { ConsoleKey, LaunchBoxGame, SortMode } from '../../types';
 import './CollectionPage.css';
 
 type CollectionVisit = {
     consoleKey: ConsoleKey;
     search: string;
+    sort: SortMode | null;
     filter: 'all' | 'favorites' | 'completed';
     scrollTop: number;
     width: number;
@@ -39,6 +43,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     const location = useLocation();
     const storageKey = 'collection.visit.' + location.key + location.search;
     const [visit, setVisit] = useState(() => readVisit(storageKey, activeConsole));
+    const [sort, setSort] = useState(readCollectionSort);
     const [filter, setFilter] = useState<CollectionVisit['filter']>(visit?.filter ?? 'all');
     const setActiveConsole = useCollectionState(state => state.setActiveConsole);
     const platform = usePlatform();
@@ -49,7 +54,8 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
     const completedGames = filteredGames.filter(game => beatenIds.includes(game.id));
     const favoriteGames = filteredGames.filter(game => favoriteIds.includes(game.id));
     const [, setHistoryVersion] = useState(0);
-    const displayedGames = { all: filteredGames, favorites: favoriteGames, completed: completedGames }[filter];
+    const matchingGames = { all: filteredGames, favorites: favoriteGames, completed: completedGames }[filter];
+    const displayedGames = sort ? matchingGames.toSorted(SORT_FNS[sort]) : matchingGames;
     const isFiltered = Boolean(search) || filter !== 'all';
     const scrollRef = useRef<HTMLDivElement>(null);
     const [addSheetOpen, setAddSheetOpen] = useState(false);
@@ -60,7 +66,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
         const scroller = scrollRef.current;
         if (scroller) {
             const saved: CollectionVisit = {
-                consoleKey: activeConsole, filter, search, scrollTop: scroller.scrollTop, width: scroller.clientWidth,
+                consoleKey: activeConsole, filter, sort, search, scrollTop: scroller.scrollTop, width: scroller.clientWidth,
             };
             const row = card?.closest('.game-grid-row');
             if (row) {
@@ -75,7 +81,7 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
         onSelectGame(game);
     }
 
-    const anchor = visit?.consoleKey === activeConsole && visit.filter === filter && visit.search === search
+    const anchor = visit?.consoleKey === activeConsole && visit.sort === sort && visit.filter === filter && visit.search === search
         ? visit.row : undefined;
     const index = anchor ? displayedGames.findIndex(game => game.id === anchor.gameId) : -1;
     const restore = anchor && displayedGames.length ? {
@@ -90,6 +96,12 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
             scrollRef.current.scrollTop = visit.scrollTop;
         }
     }, [visit, loading, activeConsole]);
+
+    function changeSort(mode: SortMode | null) {
+        setVisit(undefined);
+        setSort(mode);
+        writeCollectionSort(mode);
+    }
 
     function toggleView() {
         setShowMedia(!showMedia);
@@ -148,6 +160,12 @@ export function CollectionPage({ onSelectGame }: { onSelectGame: (game: LaunchBo
                                 strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
                             Completed <span>{completedGames.length}</span>
                         </button>
+                    </div>
+                    <div className="shelf-filters shelf-sorts" role="group" aria-label="Sort collection">
+                        <button type="button" className="playroom-press" aria-pressed={sort === null} onClick={() => changeSort(null)}>
+                            Default
+                        </button>
+                        <GameSortButtons sort={sort} onChange={changeSort} />
                     </div>
                 </div>
 

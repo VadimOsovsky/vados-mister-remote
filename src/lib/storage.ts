@@ -258,7 +258,23 @@ export function writeActiveConsole(key: ConsoleKey): void {
     if (CONSOLE_KEYS.includes(key)) appStorage.setItem(ACTIVE_CONSOLE_KEY, key);
 }
 
-// ── Store sort ──
+// ── Collection and store sorting ──
+
+const COLLECTION_SORT_KEY = 'collection_sort';
+
+export function readCollectionSort(): SortMode | null {
+    try {
+        const mode = localStorage.getItem(COLLECTION_SORT_KEY);
+        return mode === 'popular' || mode === 'year' || mode === 'title' ? mode : null;
+    } catch { return null; }
+}
+
+export function writeCollectionSort(mode: SortMode | null): void {
+    try {
+        if (mode) localStorage.setItem(COLLECTION_SORT_KEY, mode);
+        else localStorage.removeItem(COLLECTION_SORT_KEY);
+    } catch { /* localStorage unavailable */ }
+}
 
 const VALID_SORT_MODES: Set<string> = new Set(['az', 'za', 'recent', 'most', 'popular', 'year', 'title']);
 
