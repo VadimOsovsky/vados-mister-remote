@@ -1,3 +1,4 @@
+import { createStore } from 'zustand/vanilla';
 import type { GameOverrides, LaunchBoxGame } from '../types';
 import { COVER_KEYS, getCoverSources } from '../lib/gameArtwork';
 import { appStorage, canCacheArtwork } from '../lib/sharedStorage';
@@ -42,7 +43,7 @@ export function previewProxy(source: string) {
 }
 
 async function download(url: string) {
-    const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(45000) });
+    const response = await fetch(url, { cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(45000) });
     if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw new Error('No image');
     return response.blob();
 }
@@ -50,7 +51,10 @@ async function download(url: string) {
 async function createPreview(source: string) {
     const proxy = previewProxy(source);
     if (proxy) {
-        const image = await download(proxy);
+        // The resizer also caches by original URL. Only version public, unsigned sources.
+        const request = new URL(proxy);
+        request.searchParams.set('url', request.searchParams.get('url') + '?visit=' + previewVisit.getState());
+        const image = await download(request.href);
         if (image.type === 'image/webp') return uploadWebp(image);
         return uploadCover(image, 'preview');
     }
@@ -70,20 +74,37 @@ export function cachedPreview(source?: string) {
 }
 
 const queue = new Set<string>();
-const active = new Set<string>();
+const active = new Map<string, number>();
 const retryAfter = new Map<string, number>();
+const refreshed = new Set<string>();
+export const previewVisit = createStore(() => Date.now());
+
+export function beginPreviewVisit() {
+    refreshed.clear();
+    retryAfter.clear();
+    previewVisit.setState(previous => Math.max(Date.now(), previous + 1));
+}
+
+function needsPreview(source: string) {
+    return !cachedPreview(source) || (!isUploadedCover(source) && !refreshed.has(source));
+}
 
 function drain() {
-    while (active.size < 2 && queue.size) {
-        const source = queue.values().next().value!;
+    for (const source of queue) {
+        if (active.size >= 2) return;
+        if (active.has(source)) continue;
         queue.delete(source);
-        if (!canCacheArtwork() || cachedPreview(source)) continue;
-        active.add(source);
+        if (!canCacheArtwork() || !needsPreview(source)) continue;
+        const previous = cachedPreview(source);
+        const visit = previewVisit.getState();
+        active.set(source, visit);
         void createPreview(source).then(path => {
-            if (canCacheArtwork() && !cachedPreview(source)) appStorage.setItem(cacheKey(source), path);
+            if (visit !== previewVisit.getState() || !canCacheArtwork() || cachedPreview(source) !== previous) return;
+            refreshed.add(source);
+            if (path !== previous) appStorage.setItem(cacheKey(source), path);
         }).catch(() => {
             // Keep the original URL usable. Retry on a subsequent visit.
-            retryAfter.set(source, Date.now() + 60000);
+            if (visit === previewVisit.getState()) retryAfter.set(source, Date.now() + 60000);
         }).finally(() => {
             active.delete(source);
             drain();
@@ -93,7 +114,7 @@ function drain() {
 
 export function queuePreview(source?: string) {
     if (!source || (!isUploadedCover(source) && !/^https:\/\//i.test(source)) ||
-        !canCacheArtwork() || active.has(source) || cachedPreview(source) ||
+        !canCacheArtwork() || active.get(source) === previewVisit.getState() || !needsPreview(source) ||
         (retryAfter.get(source) ?? 0) > Date.now()) return;
     retryAfter.delete(source);
     queue.add(source);

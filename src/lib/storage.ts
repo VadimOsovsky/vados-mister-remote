@@ -39,12 +39,18 @@ export function writeHost(host: string): void {
     localStorage.setItem(HOST_KEY, host);
 }
 
+// Famicom models share the game database. Keep their existing save and history keys intact.
+function gameDatabase(consoleKey: ConsoleKey) {
+    return consoleKey === 'av_famicom' ? 'famicom' : romStorageConsole(consoleKey);
+}
+
 export function getOriginalRomMapping(gameId: string, consoleKey: ConsoleKey): string | null {
     try {
         const raw = appStorage.getItem(ROM_MAPPINGS_KEY);
         if (!raw) return null;
         const mappings: Record<string, string> = JSON.parse(raw);
-        return mappings[`${gameId}_${romStorageConsole(consoleKey)}`] ?? null;
+        const group = gameDatabase(consoleKey);
+        return mappings[`${gameId}_${group}`] ?? (group === 'famicom' ? mappings[`${gameId}_av_famicom`] : null) ?? null;
     } catch {
         return null;
     }
@@ -54,7 +60,7 @@ export function setRomMapping(gameId: string, consoleKey: ConsoleKey, romPath: s
     try {
         const raw = appStorage.getItem(ROM_MAPPINGS_KEY);
         const mappings: Record<string, string> = raw ? JSON.parse(raw) : {};
-        mappings[`${gameId}_${romStorageConsole(consoleKey)}`] = romPath;
+        mappings[`${gameId}_${gameDatabase(consoleKey)}`] = romPath;
         appStorage.setItem(ROM_MAPPINGS_KEY, JSON.stringify(mappings));
     } catch { /* localStorage full or unavailable */ }
 }
@@ -309,28 +315,50 @@ export function addBeatenRewardedId(gameId: string): Record<string, true> {
 export interface RomTranslation { language: string; path: string; title?: string }
 interface RomVersions { selected: string | null; translations: RomTranslation[] }
 export function getShelfLanguage(consoleKey: ConsoleKey) {
-    return appStorage.getItem('shelf_language_' + romStorageConsole(consoleKey));
+    const group = gameDatabase(consoleKey);
+    return appStorage.getItem('shelf_language_' + group)
+        ?? (group === 'famicom' ? appStorage.getItem('shelf_language_av_famicom') : null);
 }
 
 export function setShelfLanguage(consoleKey: ConsoleKey, language: string) {
-    appStorage.setItem('shelf_language_' + romStorageConsole(consoleKey), language);
+    appStorage.setItem('shelf_language_' + gameDatabase(consoleKey), language);
 }
 
 // Keep legacy per-game choices intact until a shelf preference is set.
-function readRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
+function storedVersions(gameId: string, group: ConsoleKey): RomVersions & { mergedAV?: boolean } {
     try {
-        const data = JSON.parse(appStorage.getItem('game_rom_versions_' + gameId + '_' + romStorageConsole(consoleKey)) || '{}');
+        const data = JSON.parse(appStorage.getItem('game_rom_versions_' + gameId + '_' + group) || '{}');
         const translations: RomTranslation[] = Array.isArray(data.translations) ? data.translations.filter(
             (v: RomTranslation) => typeof v?.language === 'string' && typeof v.path === 'string' && v.path.trim()) : [];
         for (const translation of translations) {
             if (typeof translation.title !== 'string' || !translation.title.trim()) delete translation.title;
             else translation.title = translation.title.trim();
         }
-        return { translations, selected: translations.some(v => v.path === data.selected) ? data.selected : null };
+        return { translations, selected: translations.some(v => v.path === data.selected) ? data.selected : null,
+            mergedAV: data.mergedAV === true };
     } catch { return { selected: null, translations: [] }; }
 }
+function readRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
+    const group = gameDatabase(consoleKey);
+    const { translations, selected, mergedAV } = storedVersions(gameId, group);
+    if (group !== 'famicom' || mergedAV) return { translations, selected };
+
+    const av = storedVersions(gameId, 'av_famicom');
+    for (const entry of av.translations) {
+        const match = translations.find(item => item.path === entry.path);
+        if (match) {
+            if (!match.title && entry.title && match.language === entry.language) match.title = entry.title;
+        } else if (!translations.some(item => item.language === entry.language)) {
+            translations.push(entry);
+        }
+    }
+    return { translations, selected: selected ?? (translations.some(item => item.path === av.selected) ? av.selected : null) };
+}
 function writeRomVersions(gameId: string, consoleKey: ConsoleKey, versions: RomVersions) {
-    appStorage.setItem('game_rom_versions_' + gameId + '_' + romStorageConsole(consoleKey), JSON.stringify(versions));
+    const group = gameDatabase(consoleKey);
+    // Once edited, never re-import a deleted translation from the legacy AV record.
+    const data = group === 'famicom' ? { ...versions, mergedAV: true } : versions;
+    appStorage.setItem('game_rom_versions_' + gameId + '_' + group, JSON.stringify(data));
 }
 export function getRomVersions(gameId: string, consoleKey: ConsoleKey): RomVersions {
     const versions = readRomVersions(gameId, consoleKey);

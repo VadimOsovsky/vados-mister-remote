@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { initializeSharedStorage, confirmSharedStorageWrites, setSharedStorageOnline } from '../src/lib/sharedStorage';
 import { refreshShelfPreviews } from '../src/lib/gameArtwork';
-import { cachedPreview, previewProxy, queueGamePreviews, queuePreview, shelfSources } from '../src/services/shelfPreviews';
+import { beginPreviewVisit, cachedPreview, previewProxy, queueGamePreviews, queuePreview, shelfSources } from '../src/services/shelfPreviews';
 import type { LaunchBoxGame } from '../src/types';
 
 const game = { images: { Japan: { front: 'front.jpg' }, World: { media: 'cart.png' } } } as LaunchBoxGame;
@@ -55,6 +55,7 @@ test('replacing a full image retires only its unchanged local preview', () => {
 test('automatic previews deduplicate jobs, persist across reloads and isolate failures and stale responses', async t => {
     let state = { revision: 1, values: { collection_famicom: '["1"]' } as Record<string, string> };
     const requests: string[] = [];
+    const visits: string[] = [];
     const pending = new Map<string, (response: Response) => void>();
     t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
         if (url === '/api/playroom/state') {
@@ -65,7 +66,10 @@ test('automatic previews deduplicate jobs, persist across reloads and isolate fa
             assert.equal(init?.method, 'POST');
             return Response.json({ path: path(await (init.body as Blob).text()) });
         }
-        const source = new URL(url).searchParams.get('url')!;
+        assert.equal(init?.cache, 'no-cache');
+        const original = new URL(new URL(url).searchParams.get('url')!);
+        visits.push(original.searchParams.get('visit')!);
+        const source = original.origin + original.pathname;
         requests.push(source);
         return new Promise<Response>(resolve => pending.set(source, resolve));
     });
@@ -96,7 +100,29 @@ test('automatic previews deduplicate jobs, persist across reloads and isolate fa
     await setImmediate();
     queuePreview(broken);
     assert.equal(cachedPreview(broken), undefined);
+    beginPreviewVisit();
+    queuePreview(front);
+    queuePreview(front);
+    queuePreview(cart);
+    assert.equal(cachedPreview(front), path('a'));
+    assert.ok(visits[0] && visits[4] && visits[0] !== visits[4]);
+    pending.get(cart)!(new Response(null, { status: 503 }));
+    await finish(front, 'd');
+    queuePreview(front);
+    assert.equal(await confirmSharedStorageWrites(), true);
+    await initializeSharedStorage();
+    assert.equal(cachedPreview(front), path('d'));
+    assert.equal(cachedPreview(cart), path('b'));
+    beginPreviewVisit();
+    queuePreview(front);
+    beginPreviewVisit();
+    queuePreview(front);
+    await finish(front, 'e');
+    assert.equal(cachedPreview(front), path('d'));
+    await finish(front, 'f');
+    assert.equal(cachedPreview(front), path('f'));
+    await confirmSharedStorageWrites();
     setSharedStorageOnline(false);
     queuePreview(front + '3');
-    assert.deepEqual(requests, [front, cart, localized, broken]);
+    assert.deepEqual(requests, [front, cart, localized, broken, front, cart, front, front]);
 });

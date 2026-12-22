@@ -1,5 +1,4 @@
-import { useShelfPreview } from '../../hooks/useShelfPreview';
-import { mediaFile, shelfSources } from '../../services/shelfPreviews';
+import { mediaFile } from '../../services/shelfPreviews';
 import { Link } from 'react-router';
 import { appStorage, getSyncStatus, isSharedStorageReady, subscribeToValues, syncSharedStorage } from '../../lib/sharedStorage';
 import { FavoriteStar } from '../collection/FavoriteBookmark';
@@ -160,29 +159,19 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     );
     const favorite = favoriteIds.includes(selectedGame.id);
     const localFront = preview ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
-    const frontShelf = useShelfPreview(shelfSources(selectedGame, regions, overrides, gameArtworkLanguage, 'boxFrontUrl', localFront), preview);
-    const mediaShelf = useShelfPreview(shelfSources(selectedGame, regions, overrides, gameArtworkLanguage, 'cartridgeUrl'), preview);
-    function coverSources(cover: 'boxFrontUrl' | 'cartridgeUrl', version: 'preview' | 'full') {
-        if (cover === 'boxFrontUrl' && version === 'preview') return frontShelf.urls;
-        if (cover === 'cartridgeUrl') {
-            if (version === 'preview') return mediaShelf.urls;
-            const file = mediaFile(selectedGame, regions);
-            return getCoverSources(overrides, gameArtworkLanguage, cover, version, [file && getImageUrl(file)]);
-        }
-        return getCoverSources(overrides, gameArtworkLanguage, cover, version, [
-            localFront,
-            images.front && getImageUrl(images.front),
-            images.front && getImageUrl(images.front, 300),
-        ]);
-    }
-    const [front, ...frontFallbacks] = coverSources('boxFrontUrl', 'full');
-    const [frontPreview, ...frontPreviewFallbacks] = coverSources('boxFrontUrl', 'preview');
-    const displayMedia = readShelfMediaMode() && mediaShelf.urls.length > 0;
-    const [heroPreview, ...heroFallbacks] = displayMedia
-        ? [...mediaShelf.urls, ...frontShelf.urls] : [frontPreview, ...frontPreviewFallbacks];
-    const [heroFull, ...heroFullFallbacks] = displayMedia
-        ? [...new Set([...coverSources('cartridgeUrl', 'full'), ...mediaShelf.urls, front, ...frontFallbacks].filter(Boolean))]
-        : [front, ...frontFallbacks];
+    const media = mediaFile(selectedGame, regions);
+    const covers = {
+        boxFrontUrl: getCoverSources(overrides, gameArtworkLanguage, 'boxFrontUrl', 'full', [
+            localFront, images.front && getImageUrl(images.front),
+        ]),
+        cartridgeUrl: getCoverSources(overrides, gameArtworkLanguage, 'cartridgeUrl', 'full', [
+            media && getImageUrl(media),
+        ]),
+    };
+    const displayMedia = readShelfMediaMode() && covers.cartridgeUrl.length > 0;
+    const heroSources = displayMedia
+        ? [...new Set([...covers.cartridgeUrl, ...covers.boxFrontUrl])] : covers.boxFrontUrl;
+    const [heroFull, ...heroFallbacks] = heroSources;
     const boxFront = preview && activeConsole === 'nes_ntsc' && selectedGame.id === '112'
         ? getPreviewCover(activeConsole, selectedGame.id) : undefined;
     const previewBack = boxFront ? `${import.meta.env.BASE_URL}playroom/preview/mario3-back.jpg` : undefined;
@@ -212,8 +201,7 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
     const libraryImages = library.map(item => ({
         ...item,
         ...librarySources(
-            'cover' in item ? coverSources(item.cover, 'preview') : manualPhotos,
-            'cover' in item ? coverSources(item.cover, 'full') : manualPhotos,
+            'cover' in item ? covers[item.cover] : manualPhotos,
             failedImages,
         ),
     }));
@@ -425,9 +413,9 @@ function OwnedGameContent({ selectedGame, onClose, onVersionChange }: {
                         <button type="button" className="owned-cover" data-media={displayMedia || undefined}
                             aria-label={displayMedia ? `View ${platform.mediaLabel.toLowerCase()}` : 'View front cover'}
                             disabled={!heroFull} onClick={() => openViewer(
-                                [heroFull, ...heroFullFallbacks], displayMedia ? platform.mediaLabel : 'Front cover', !displayMedia
+                                heroSources, displayMedia ? platform.mediaLabel : 'Front cover', !displayMedia
                             )}>
-                            <LazyImage src={heroPreview} fallbackSrcs={heroFallbacks} crossOrigin={coverImageCrossOrigin} alt="" priority />
+                            <LazyImage src={heroFull} fallbackSrcs={heroFallbacks} crossOrigin={coverImageCrossOrigin} alt="" priority />
                             {completed && <span className="card-beaten" aria-label="Completed" role="img">{TrophyIcon}</span>}
                         </button>
                         <div className="owned-hero-copy">

@@ -32,14 +32,27 @@ export const ARTWORK_KEYS = ['boxFrontUrl', 'boxFrontPreviewUrl', 'boxBackUrl', 
 export function getCoverSources(overrides: GameOverrides, language: string, cover: CoverKey,
     version: 'preview' | 'full', defaults: (string | undefined)[] = []): string[] {
     const preview = COVER_KEYS[cover];
-    const keys = version === 'preview' ? [preview, cover] : [cover, preview];
     const localized = language === 'original' ? undefined : overrides.artworkByLanguage?.[language];
-    const sources = [...keys.map(key => localized?.[key]), ...keys.map(key => overrides[key]), ...defaults];
+    function sourcesFor(artwork?: GameArtwork) {
+        const full = artwork?.[cover]?.trim();
+        const small = artwork?.[preview]?.trim();
+        if (version === 'preview') return [small, full];
+        if (full && !isSmallBucketImage(full)) return [full];
+        const candidate = full || small;
+        if (!candidate || !isSmallBucketImage(candidate) || /[?#]/.test(candidate)) return [];
+        return [candidate.replace(/_s\./i, '_l.')];
+    }
+    const sources = [...sourcesFor(localized), ...sourcesFor(overrides), ...defaults];
     return [...new Set(sources.flatMap(value => {
         const url = value?.trim();
         if (!url || (cover === 'boxBackUrl' && isRetiredBackPreview(url))) return [];
+        if (version === 'full' && isSmallBucketImage(url)) return [];
         return [coverImageUrl(url)];
     }))];
+}
+
+function isSmallBucketImage(url: string) {
+    return /^https:\/\/(?:mister-remote-assets\.s3\.cloud\.ru|s3\.cloud\.ru\/mister-remote-assets)\/[^?#]*_s\.(?:png|jpe?g|webp)(?:[?#]|$)/i.test(url);
 }
 
 function isRetiredBackPreview(url: string) {

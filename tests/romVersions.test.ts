@@ -3,6 +3,35 @@ import { test } from 'node:test';
 import { appStorage } from '../src/lib/sharedStorage';
 import { addRomTranslation, getSelectedTranslation, setTranslationTitle, getDisplayGameOverrides, getGameSaveKey, getOriginalRomMapping, getRomMapping, getRomVersions, getSaveSlots, putSaveSlot, getShelfLanguages, setShelfLanguage, removeRomTranslation, setRomMapping } from '../src/lib/storage';
 
+test('Famicom models combine legacy languages and share edits without reviving removed ROMs', t => {
+    const ru = { language: 'Русский', path: '/ru.nes', title: 'Коты' };
+    const en = { language: 'English', path: '/en.nes' };
+    const data = new Map([
+        ['rom_mappings', JSON.stringify({ cats_av_famicom: '/jp.nes' })],
+        ['game_rom_versions_cats_famicom', JSON.stringify({ translations: [en] })],
+        ['game_rom_versions_cats_av_famicom', JSON.stringify({ translations: [ru, { ...en, path: '/other.nes' }] })],
+        ['shelf_language_av_famicom', 'Русский'],
+    ]);
+    t.mock.method(appStorage, 'getItem', key => data.get(key) ?? null);
+    t.mock.method(appStorage, 'setItem', (key, value) => { data.set(key, value); });
+    for (const model of ['famicom', 'av_famicom'] as const) {
+        assert.deepEqual(getRomVersions('cats', model), { translations: [en, ru], selected: ru.path });
+        assert.equal(getOriginalRomMapping('cats', model), '/jp.nes');
+        assert.equal(getDisplayGameOverrides('cats', model).title, 'Коты');
+        assert.deepEqual([...getShelfLanguages(['cats'], model).counts], [['English', 1], ['Русский', 1]]);
+    }
+    setTranslationTitle('cats', 'av_famicom', ru.path, 'Котики', 'Cats');
+    assert.equal(getSelectedTranslation('cats', 'famicom')?.title, 'Котики');
+    removeRomTranslation('cats', 'famicom', ru.path);
+    assert.deepEqual(getRomVersions('cats', 'av_famicom').translations, [en]);
+    setShelfLanguage('famicom', 'English');
+    assert.equal(getRomMapping('cats', 'av_famicom'), en.path);
+    setRomMapping('cats', 'av_famicom', '/new.nes');
+    setShelfLanguage('av_famicom', 'original');
+    assert.equal(getRomMapping('cats', 'famicom'), '/new.nes');
+    assert.equal(getRomMapping('cats', 'nes_ntsc'), null);
+});
+
 test('translations preserve original mapping and saves and remember the selected version', t => {
     const data = new Map<string, string>();
     t.mock.method(appStorage, 'getItem', key => data.get(key) ?? null);

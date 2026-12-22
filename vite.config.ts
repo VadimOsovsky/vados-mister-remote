@@ -40,8 +40,9 @@ export default defineConfig(({ mode }) => ({
               (url.searchParams.get('collection-cover') === '1' &&
                 /^\/api\/playroom\/artwork\/[a-f0-9]{64}\.webp$/.test(url.pathname))
             ),
-            handler: 'CacheFirst',
+            handler: 'NetworkFirst',
             options: {
+              fetchOptions: { cache: 'no-cache' },
               cacheName: 'collection-cover-previews',
               cacheableResponse: { statuses: [0, 200] },
               expiration: { maxEntries: 50 },

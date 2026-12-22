@@ -5,6 +5,11 @@ import './index.css'
 import App from './App.tsx'
 import { initializeCollectionState } from './state/collectionState'
 import { StorageNotice } from './kit/StorageNotice'
+import { beginPreviewVisit } from './services/shelfPreviews'
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') beginPreviewVisit()
+})
 
 const root = createRoot(document.getElementById('root')!)
 initializeCollectionState()

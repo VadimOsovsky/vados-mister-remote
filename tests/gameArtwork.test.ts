@@ -18,8 +18,10 @@ test('S3 back thumbnails are skipped while full back covers and front thumbnails
         artworkByLanguage: { 'Русский': { boxBackUrl: full, boxBackPreviewUrl: root + 'smb1_box_back_ru_s.jpg' } },
     };
     assert.deepEqual(getCoverSources(artwork, 'Русский', 'boxBackUrl', 'preview'), [full]);
-    assert.deepEqual(getCoverSources(artwork, 'original', 'boxBackUrl', 'full', ['/launchbox.jpg']), ['/launchbox.jpg']);
+    assert.deepEqual(getCoverSources(artwork, 'original', 'boxBackUrl', 'full', ['/launchbox.jpg']), [original.replace('_s.', '_l.'), '/launchbox.jpg']);
     assert.deepEqual(getCoverSources(artwork, 'original', 'boxFrontUrl', 'preview'), [front]);
+    assert.deepEqual(getCoverSources(artwork, 'original', 'boxFrontUrl', 'full'), [front.replace('_s.', '_l.')]);
+    assert.deepEqual(getCoverSources({ boxFrontUrl: front }, 'original', 'boxFrontUrl', 'full', ['/catalog.jpg']), [front.replace('_s.', '_l.'), '/catalog.jpg']);
 });
 
 const original: GameOverrides = {
@@ -73,10 +75,10 @@ test('front and back covers prefer the requested version and fall back within th
         artworkByLanguage: { English: { boxFrontPreviewUrl: '/english-small.webp', boxBackUrl: '/english-back.webp' } },
     };
     assert.deepEqual(getCoverSources(artwork, 'original', 'boxFrontUrl', 'preview'), ['/front-small.webp', '/front.webp']);
-    assert.deepEqual(getCoverSources(artwork, 'original', 'boxFrontUrl', 'full'), ['/front.webp', '/front-small.webp']);
-    assert.deepEqual(getCoverSources(artwork, 'original', 'boxBackUrl', 'full'), ['/back-small.webp']);
+    assert.deepEqual(getCoverSources(artwork, 'original', 'boxFrontUrl', 'full'), ['/front.webp']);
+    assert.deepEqual(getCoverSources(artwork, 'original', 'boxBackUrl', 'full'), []);
     assert.deepEqual(getCoverSources(artwork, 'English', 'boxFrontUrl', 'full', ['/front.webp', '/catalog.webp']),
-        ['/english-small.webp', '/front.webp', '/front-small.webp', '/catalog.webp']);
+        ['/front.webp', '/catalog.webp']);
     assert.deepEqual(getCoverSources(artwork, 'English', 'boxBackUrl', 'preview'), ['/english-back.webp', '/back-small.webp']);
     assert.deepEqual(cleanGameOverrides(artwork), artwork);
 });
