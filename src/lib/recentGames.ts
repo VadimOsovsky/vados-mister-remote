@@ -5,6 +5,7 @@ import type { ConsoleKey } from '../types';
 interface RecentGame {
     gameId: string;
     launchedAt: number;
+    romPath?: string;
 }
 
 const LIMIT = 3;
@@ -22,11 +23,11 @@ export function getRecentGames(consoleKey: ConsoleKey): RecentGame[] {
     }
 }
 
-export function recordGameLaunch(consoleKey: ConsoleKey, gameId: string) {
+export function recordGameLaunch(consoleKey: ConsoleKey, gameId: string, romPath?: string) {
     const previous = getRecentGames(consoleKey).filter(entry => entry.gameId !== gameId);
     try {
         appStorage.setItem(storageKey(consoleKey), JSON.stringify(
-            [{ gameId, launchedAt: Date.now() }, ...previous].slice(0, LIMIT),
+            [{ gameId, romPath, launchedAt: Date.now() }, ...previous].slice(0, LIMIT),
         ));
     } catch {
         // Storage can be unavailable even when MiSTer accepted the launch.

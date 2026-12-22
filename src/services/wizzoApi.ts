@@ -27,6 +27,7 @@ export interface WizzoSearchResponse {
 }
 
 export interface WizzoPlayingResponse {
+  gameSessionTime?: number;
   romPath?: string;
   core: string;
   system: string;

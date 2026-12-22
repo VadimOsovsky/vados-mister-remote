@@ -1,6 +1,7 @@
 import { PLATFORMS } from '../constants';
 import { getRomMapping } from '../lib/storage';
-import { recordGameLaunch } from '../lib/recentGames';
+import { readFamicomVideo, writeFamicomVideo, type FamicomProfile } from '../lib/famicomVideo';
+import { getRecentGames, recordGameLaunch } from '../lib/recentGames';
 import type { ConsoleKey } from '../types';
 import type { WizzoApi } from './wizzoApi';
 import { launchGameForPlatform } from './zaparooLauncher';
@@ -26,13 +27,45 @@ export async function launchCollectionGame(api: WizzoApi, consoleKey: ConsoleKey
         }
     }
     await launchGameForPlatform(PLATFORMS[consoleKey], romPath, api);
-    recordGameLaunch(consoleKey, gameId);
+    recordGameLaunch(consoleKey, gameId, PLATFORMS[consoleKey].mglConfig?.famicomVideo ? romPath : undefined);
     if (names.length) {
         try {
             await applyLaunchCheats(romPath, names, previousRevision);
         } catch (error) {
             throw new CheatLaunchError(`Game launched. ${error instanceof Error ? error.message : 'Could not apply cheats.'}`);
         }
+    }
+}
+
+// Zaparoo can report a previous cartridge for a generated MGL. Match the
+// session start to Playroom's launch, then reuse the exact file it sent.
+export async function switchFamicomVideo(api: WizzoApi, consoleKey: ConsoleKey, next: FamicomProfile | 'rgb') {
+    const profile = PLATFORMS[consoleKey].mglConfig?.famicomVideo;
+    if (!profile || (next !== profile && next !== 'rgb')) return;
+    const previous = readFamicomVideo(profile);
+    if (previous === next) return;
+    const playing = await api.getPlaying(AbortSignal.timeout(4000));
+    const recent = getRecentGames(consoleKey)[0];
+    const path = recent && (recent.romPath ?? getRomMapping(recent.gameId, consoleKey));
+    const mgl = playing.game?.toLowerCase().endsWith('.mgl');
+    const matches = playing.core === 'NES' && recent && typeof path === 'string' && path && (mgl
+        ? typeof playing.gameSessionTime === 'number' &&
+            Math.abs(Date.now() - recent.launchedAt - playing.gameSessionTime * 1000) <= 10000 &&
+            !(['famicom', 'av_famicom', 'fds', 'av_famicom_fds'] as const).some(key =>
+                (getRecentGames(key)[0]?.launchedAt ?? 0) > recent.launchedAt)
+        : isRomPlaying(playing, path, consoleKey));
+
+    writeFamicomVideo(profile, next);
+    if (readFamicomVideo(profile) !== next) throw new Error('Signal not saved');
+    if (!matches || !path) return 'saved';
+    try {
+        await launchCollectionGame(api, consoleKey, recent.gameId, path);
+        return 'restarted';
+    } catch (error) {
+        // A post-launch cheat error must not undo the already active signal.
+        if (getRecentGames(consoleKey)[0]?.launchedAt === recent.launchedAt && readFamicomVideo(profile) === next)
+            writeFamicomVideo(profile, previous);
+        throw error;
     }
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { type FamicomProfile, readFamicomVideo, writeFamicomVideo } from '../../lib/famicomVideo';
-import { isSharedStorageReady, subscribeToSync, subscribeToValues } from '../../lib/sharedStorage';
+import { type FamicomProfile, readFamicomVideo } from '../../lib/famicomVideo';
+import { subscribeToValues } from '../../lib/sharedStorage';
 import { PLATFORMS } from '../../constants';
 import type { ConsoleKey } from '../../types';
-import { useMisterState } from '../../state/misterState';
+import { switchFamicomVideo } from '../../services/collectionLauncher';
+import { useMisterState, useMisterWritable } from '../../state/misterState';
 import { OsdIcon } from '../../lib/icons';
 import { ConsoleChoices, ConsoleSettingRow } from './ConsoleSettingRow';
 
@@ -29,20 +30,39 @@ async function requestMode(endpoint: string, mode?: Mode): Promise<Mode> {
 
 export function NesVideo({ activeConsole }: { activeConsole: ConsoleKey }) {
     const profile = PLATFORMS[activeConsole].mglConfig?.famicomVideo;
-    return profile ? <FamicomButtons profile={profile} /> : <NesButtons />;
+    return profile ? <FamicomButtons key={activeConsole} activeConsole={activeConsole} profile={profile} /> : <NesButtons />;
 }
 
-function FamicomButtons({ profile }: { profile: FamicomProfile }) {
+function FamicomButtons({ activeConsole, profile }: { activeConsole: ConsoleKey; profile: FamicomProfile }) {
+    const api = useMisterState(state => state.api);
+    const ready = useMisterWritable();
+    const [busy, setBusy] = useState(false);
+    const [message, setMessage] = useState('');
+    async function select(next: FamicomProfile | 'rgb') {
+        if (busy || next === mode) return;
+        setBusy(true);
+        setMessage('');
+        try {
+            const result = await switchFamicomVideo(api, activeConsole, next);
+            if (result === 'saved') setMessage('Сигнал сохранён. Запусти игру, чтобы применить его.');
+        } catch {
+            setMessage('Не удалось подтвердить перезапуск. Проверь подключение к MiSTer.');
+        } finally {
+            setBusy(false);
+        }
+    }
     const mode = useSyncExternalStore(subscribeToValues, () => readFamicomVideo(profile));
-    const ready = useSyncExternalStore(subscribeToSync, isSharedStorageReady);
     const options = [
         { value: profile, label: profile === 'rf' ? 'RF' : 'Composite' },
         { value: 'rgb', label: 'RGB' },
     ] as const;
-    return <ConsoleSettingRow icon={OsdIcon} label={<span lang="ru">Видеосигнал</span>}>
-        <ConsoleChoices options={options} value={mode} disabled={!ready}
-            onSelect={next => writeFamicomVideo(profile, next)} />
-    </ConsoleSettingRow>;
+    return <>
+        <ConsoleSettingRow icon={OsdIcon} busy={busy} label={<span lang="ru">Видеосигнал</span>}>
+            <ConsoleChoices options={options} value={mode} disabled={!ready || busy} onSelect={select} />
+        </ConsoleSettingRow>
+        <small role="status" lang="ru">{busy ? 'Переключение…' : message ||
+            'Смена сигнала перезапустит игру. Несохранённый прогресс пропадёт.'}</small>
+    </>;
 }
 
 function NesButtons() {
