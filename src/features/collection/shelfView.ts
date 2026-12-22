@@ -7,12 +7,18 @@ const shelfViewKey = 'playroom.shelfView';
 export function shelfBoxSize(consoleKey: ConsoleKey, frontRatio?: number, spineRatio?: number, topRatio?: number) {
     const format = libraryBoxSize(consoleKey) ?? libraryBoxSize('nes_ntsc')!;
     const extent = Math.max(format.width, format.height);
-    const ratio = frontRatio || format.width / format.height;
+    const famicom = consoleKey === 'famicom' || consoleKey === 'av_famicom';
+    // Both scans share the same thickness, regardless of how each file is rotated.
+    const side = spineRatio && Math.min(spineRatio, 1 / spineRatio);
+    const top = topRatio && Math.min(topRatio, 1 / topRatio);
+    const edgeRatio = side && top ? side / top : undefined;
+    const ratio = frontRatio || edgeRatio || format.width / format.height;
     const height = extent / Math.max(1, ratio);
     const width = height * ratio;
-    const depth = spineRatio ? height * Math.min(spineRatio, 1 / spineRatio)
-        : topRatio ? width * Math.min(topRatio, 1 / topRatio) : extent * .14;
-    const standOnEnd = (consoleKey === 'famicom' || consoleKey === 'av_famicom') && width > height;
+    // A single Famicom edge can't tell us whether it spans the long or short side.
+    const pending = famicom && !frontRatio && !edgeRatio;
+    const depth = pending ? extent * .14 : side ? height * side : top ? width * top : extent * .14;
+    const standOnEnd = famicom && width > height;
     return { width, height, depth, standOnEnd };
 }
 

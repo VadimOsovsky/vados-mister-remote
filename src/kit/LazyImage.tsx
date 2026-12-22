@@ -32,7 +32,7 @@ export function LazyImage({ src, fallbackSrc, fallbackSrcs = [], placeholder, al
             className={`lazy-image ${className || ''}`}
             data-loaded={ready || loadedSource === imageSrc}
             style={style}
-            loading={ready || priority ? 'eager' : 'lazy'}
+            loading={ready || priority || onRatio ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : undefined}
             decoding={ready ? 'sync' : 'async'}
             onLoad={({ currentTarget }) => {

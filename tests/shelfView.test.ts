@@ -15,6 +15,20 @@ test('boxes start at library dimensions and preserve mixed scan orientations', (
     assert.ok(Math.abs(vertical.depth - 129 * 149 / 1080) < 1e-8);
 });
 
+test('Famicom edges give the same shelf geometry before and after the cover loads', () => {
+    for (const [front, side, top] of [[414 / 600, 84 / 600, 414 / 84], [600 / 414, 84 / 414, 84 / 600]]) {
+        const early = shelfBoxSize('famicom', undefined, side, top);
+        const loaded = shelfBoxSize('famicom', front, side, top);
+        assert.equal(early.standOnEnd, front > 1);
+        for (const key of ['width', 'height', 'depth'] as const) {
+            assert.ok(Math.abs(early[key] - loaded[key]) < 1e-8);
+        }
+        assert.ok(Math.abs(early.depth - 129 * .14) < 1e-8);
+        assert.equal(shelfBoxSize('famicom', undefined, side).depth, 129 * .14);
+        assert.equal(shelfBoxSize('famicom', undefined, undefined, top).depth, 129 * .14);
+    }
+});
+
 test('only landscape Famicom boxes stand on the short end', () => {
     assert.equal(shelfBoxSize('famicom', 1.46).standOnEnd, true);
     assert.equal(shelfBoxSize('av_famicom', 1.46).standOnEnd, true);

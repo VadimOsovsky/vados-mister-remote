@@ -102,6 +102,7 @@ function SpineBox({ game, regions, activeConsole, preview, selected, toggle, onS
     toggle: () => void;
     onSelect: (game: LaunchBoxGame, card: HTMLButtonElement) => void;
 }) {
+    const [interacted, setInteracted] = useState(selected);
     const { displayTitle, front, overrides, language } = useBoxArt(game, regions, activeConsole, preview);
     const [src, ...fallbacks] = front.urls;
     const sideFile = spineFile(game, regions);
@@ -112,7 +113,9 @@ function SpineBox({ game, regions, activeConsole, preview, selected, toggle, onS
         || Object.values(game.images).find(images => images.clearLogo)?.clearLogo);
     const logoUrl = logo && (logo.startsWith('r2_') ? 'https://gamesdb-images.launchbox.gg/' + logo : getImageUrl(logo));
     return <>
-        <button type="button" className="spine-slot" data-on-end={standOnEnd} style={style} aria-label={displayTitle} aria-pressed={selected} onClick={toggle}>
+        <button type="button" className="spine-slot" data-on-end={standOnEnd} data-interacted={interacted}
+            style={style} aria-label={displayTitle} aria-pressed={selected}
+            onClick={() => { setInteracted(true); toggle(); }}>
             <span className="spine-box" aria-hidden="true">
                 {standOnEnd && <span className="spine-top">
                     <LazyImage src={top} fallbackSrcs={topFallbacks} crossOrigin={coverImageCrossOrigin} alt=""

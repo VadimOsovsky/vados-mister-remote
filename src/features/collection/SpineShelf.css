@@ -53,14 +53,14 @@
   height:var(--height);
   pointer-events:none;
   transform-style:preserve-3d;
-  transform:perspective(5em) translateZ(calc(var(--width) / -2)) rotateY(90deg);
-  transition:transform var(--turn),translate 170ms ease-out 430ms,scale 170ms ease-out 430ms;
+  transform-origin:center bottom;
+  transform:perspective(8em) translateZ(calc(var(--width) / -2)) rotateY(90deg);
+  transition:transform var(--turn),translate 170ms ease-out 430ms;
 }
 .spine-slot[aria-pressed=true] .spine-box {
-  transform:perspective(5em) translateZ(calc(var(--depth) / -2)) rotateY(0deg);
-  translate:0 -2.75%;
-  scale:1.075;
-  transition:transform var(--turn),translate 180ms ease-out,scale 180ms ease-out;
+  transform:perspective(8em) translateZ(calc(var(--depth) / -2)) rotateY(0deg);
+  translate:0 -.018em;
+  transition:transform var(--turn),translate 180ms ease-out;
 }
 .spine-side,.spine-front,.spine-top {
   position:absolute;
@@ -116,48 +116,51 @@
   /* The diagonal passes through vertical midway through the roll. */
   padding-top:.35em;
 }
-@property --fc-roll {
-  syntax:"<angle>";
-  inherits:false;
-  initial-value:0deg;
-}
-@property --fc-turn {
-  syntax:"<angle>";
-  inherits:false;
-  initial-value:0deg;
+/* One reversible timeline in milliseconds for the box and its neighbours. */
+@property --fc-time {
+  syntax:"<number>";
+  inherits:true;
+  initial-value:0;
 }
 .spine-slot[data-on-end=true] {
+  --fc-time:0;
+  /* Finish rolling onto the side before turning the cover toward the viewer. */
+  --roll-phase:clamp(0, (var(--fc-time) - 80) / 340, 1);
+  --turn-phase:clamp(0, (var(--fc-time) - 420) / 380, 1);
+  --open:calc((1 - cos(180deg * var(--turn-phase))) / 2);
+  --fc-roll:calc(45deg * (1 + cos(180deg * var(--roll-phase))));
+  --fc-turn:calc(90deg * (1 - var(--open)));
+  --reach:calc(var(--width) * cos(var(--fc-roll)) + var(--height) * sin(var(--fc-roll)));
+  width:calc(var(--reach) * cos(var(--fc-turn)) + var(--depth) * sin(var(--fc-turn)));
+  margin-inline:calc(var(--width) * .05 * var(--open));
   height:var(--width);
   align-items:flex-end;
-  transition:width 390ms ease-in-out,margin 390ms ease-in-out,z-index 0s 800ms;
+  transition:--fc-time 800ms linear,z-index 0s 800ms;
 }
 .spine-slot[data-on-end=true][aria-pressed=true] {
-  transition:width 390ms ease-in-out 365ms,margin 390ms ease-in-out 365ms;
+  --fc-time:800;
+  transition:--fc-time 800ms linear;
 }
 .spine-slot[data-on-end=true] .spine-box {
-  --fc-roll:90deg;
-  --fc-turn:90deg;
+  --lift-phase:clamp(0, var(--fc-time) / 170, 1);
+  --lift:calc(.009em * (1 - cos(180deg * var(--lift-phase))));
   /* Track the lowest corner and the nearest edge throughout both rotations. */
   --rise:calc(var(--width) * sin(var(--fc-roll)) + var(--height) * cos(var(--fc-roll)));
-  --reach:calc(var(--width) * cos(var(--fc-roll)) + var(--height) * sin(var(--fc-roll)));
   --offset:calc(var(--reach) * sin(var(--fc-turn)) + var(--depth) * cos(var(--fc-turn)));
-  transform:perspective(5em) translateY(calc((var(--height) - var(--rise)) / 2))
-    translateZ(calc(var(--offset) / -2)) rotateY(var(--fc-turn)) rotateZ(calc(-1 * var(--fc-roll)));
-  transition:--fc-turn 360ms ease-in-out, --fc-roll 330ms ease-in-out 370ms,
-    translate 160ms ease-out 620ms, scale 160ms ease-out 620ms;
-}
-.spine-slot[data-on-end=true][aria-pressed=true] .spine-box {
-  --fc-roll:0deg;
-  --fc-turn:0deg;
-  transition:--fc-roll 330ms ease-in-out 85ms, --fc-turn 360ms ease-in-out 425ms,
-    translate 160ms ease-out, scale 160ms ease-out;
+  translate:none;
+  transition:none;
+  /* Project from shelf level so even a receding corner stays on the shelf. */
+  transform:perspective(8em) translateY(calc(var(--rise) / -2 - var(--lift)))
+    translateZ(calc(var(--offset) / -2)) rotateY(var(--fc-turn)) rotateZ(var(--fc-roll))
+    translateY(50%);
 }
 .spine-top {
   height:var(--width);
   width:var(--depth);
   top:calc((var(--height) - var(--width)) / 2);
   left:calc((var(--width) - var(--depth)) / 2);
-  transform:rotateZ(90deg) rotateY(-90deg) translateZ(calc(var(--height) / 2));
+  /* Counter-rotate the long edge so the side comes into view from above. */
+  transform:rotateZ(-90deg) rotateY(-90deg) translateZ(calc(var(--height) / 2));
 }
 .spine-top .spine-tint {
   filter:blur(.055em) saturate(1.15);
@@ -212,6 +215,9 @@
   .spine-caption { animation:spine-title 200ms ease-out 230ms backwards }
   @keyframes spine-title { from { opacity:0; transform:translateY(3px) } }
 }
+/* Resolving the scan orientation on mount isn't a user-initiated turn. */
+.spine-grid .spine-slot[data-interacted=false],
+.spine-grid .spine-slot[data-interacted=false] .spine-box { transition:none }
 @media(prefers-reduced-motion:reduce) {
   .spine-grid .spine-slot[data-on-end][aria-pressed],
   .spine-grid .spine-slot[data-on-end][aria-pressed] .spine-box { transition:none }
