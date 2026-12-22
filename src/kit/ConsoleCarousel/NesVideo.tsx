@@ -8,7 +8,8 @@ import { useMisterState, useMisterWritable } from '../../state/misterState';
 import { OsdIcon } from '../../lib/icons';
 import { ConsoleChoices, ConsoleSettingRow } from './ConsoleSettingRow';
 
-const modes = [{ value: 'rgb', label: 'RGB' }, { value: 'av', label: 'AV' }] as const;
+// List signals from lowest to highest quality, with RGB last.
+const modes = [{ value: 'av', label: 'AV' }, { value: 'rgb', label: 'RGB' }] as const;
 type Mode = typeof modes[number]['value'];
 const route = '/api/playroom/nes-video';
 
