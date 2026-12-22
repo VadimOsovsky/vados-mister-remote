@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { previewVisit, queuePreview, restorePreview, shelfImages, type shelfSources } from '../services/shelfPreviews';
 import { collectionCoverUrl, coverImageUrl, isUploadedCover } from '../services/coverUploads';
 
-export function useShelfPreview({ sources, source, ready }: ReturnType<typeof shelfSources>, demo: boolean) {
+export function useShelfPreview({ sources, thumbnails, source, ready }: ReturnType<typeof shelfSources>, demo: boolean,
+    thumbnailsOnly = false) {
     const visit = useStore(previewVisit);
     const candidate = ready ?? source;
     const key = !demo && candidate && (isUploadedCover(candidate) || /^https:\/\//i.test(candidate)) ? candidate : undefined;
@@ -16,7 +17,7 @@ export function useShelfPreview({ sources, source, ready }: ReturnType<typeof sh
 
     if (key && image === undefined) return { urls: [], preview: undefined };
     const preview = image || (ready && collectionCoverUrl(coverImageUrl(ready)));
-    const urls = sources.map(collectionCoverUrl);
+    const urls = (thumbnailsOnly ? thumbnails : sources).map(collectionCoverUrl);
     if (preview && !urls.includes(preview)) urls.unshift(preview);
     return { urls, preview };
 }

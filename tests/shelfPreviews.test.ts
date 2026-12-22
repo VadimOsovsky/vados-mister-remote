@@ -38,6 +38,20 @@ test('shelf follows language and region, keeps original fallbacks and skips expl
     assert.equal(shelfSources(game, regions, {}, 'original', 'boxFrontUrl').source, front);
 });
 
+test('hero thumbnails exclude full box and cartridge files even as fallbacks', () => {
+    const root = 'https://mister-remote-assets.s3.cloud.ru/nes/test/';
+    const small = root + 'test_box_front_ru_s.jpg';
+    const full = root + 'test_box_front_ru_l.jpg';
+    const overrides = { artworkByLanguage: { Русский: {
+        boxFrontUrl: full, boxFrontPreviewUrl: small, cartridgeUrl: localized,
+    } } };
+    const box = shelfSources(game, regions, overrides, 'Русский', 'boxFrontUrl');
+    const media = shelfSources(game, regions, overrides, 'Русский', 'cartridgeUrl');
+    assert.deepEqual(box.thumbnails, [previewProxy(small), small]);
+    assert.deepEqual(media.thumbnails, [previewProxy(localized)]);
+    assert.ok(box.sources.includes(full));
+});
+
 test('replacing a full image retires only its unchanged local preview', () => {
     const old = { boxFrontUrl: front, boxFrontPreviewUrl: path('a'), artworkByLanguage: {
         Русский: { cartridgeUrl: localized, cartridgePreviewUrl: path('b') },

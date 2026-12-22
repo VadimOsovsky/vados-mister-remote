@@ -25,7 +25,9 @@ export function shelfSources(game: LaunchBoxGame, regions: string[], overrides: 
     if (proxy) sources.unshift(proxy);
     // Explicit uploads are already on MiSTer. Full uploads still need a small copy.
     const ready = preview && isUploadedCover(preview) ? preview : undefined;
-    return { sources, ready, source: ready ? undefined : source };
+    const thumbnails = sources.filter(url => url === proxy || url === local ||
+        (preview && url === coverImageUrl(preview) && !/_l\.(?:png|jpe?g|webp)(?:[?#]|$)/i.test(url)));
+    return { sources, thumbnails, ready, source: ready ? undefined : source };
 }
 
 const publicHosts = new Set([
