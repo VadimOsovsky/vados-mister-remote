@@ -27,7 +27,8 @@
   flex-wrap: nowrap;
 }
 .console-snac svg { flex: none; }
-.console-snac small { display: block; color: var(--muted); font: var(--font-caption); }
+
+.console-settings small { display: block; color: var(--muted); font: var(--font-caption); }
 
 .console-choices {
   display: grid;
