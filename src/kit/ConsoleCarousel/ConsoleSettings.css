@@ -16,6 +16,19 @@
 
 .console-setting-label svg { width: 18px; height: 18px; }
 
+.console-snac:not(:first-of-type) { margin-top: 8px; }
+.console-snac button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  flex-wrap: nowrap;
+}
+.console-snac svg { flex: none; }
+.console-snac small { display: block; color: var(--muted); font: var(--font-caption); }
+
 .console-choices {
   display: grid;
   max-width: 100%;

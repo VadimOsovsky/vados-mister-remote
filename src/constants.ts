@@ -56,7 +56,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     wizzoSystemId: 'NES',
     imageRegions: ['North America', 'United States', 'Canada', 'World'],
     controls: [LAUNCH_CORE, RESET],
-    settings: ['nesVideo'],
+    settings: ['nesVideo', 'nesSnac'],
     mglConfig: NES_NTSC_MGL,
   },
   nes_pal: {
@@ -70,6 +70,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     wizzoSystemId: 'NES',
     imageRegions: ['Europe', 'United Kingdom', 'Germany', 'France', 'Spain', 'Italy', 'Australia'],
     controls: [LAUNCH_CORE, RESET],
+    settings: ['nesSnac'],
     mglConfig: { setname: 'NES_PAL', rbf: '_Console/NES', systemType: 'PAL' },
   },
   famicom: {
@@ -84,7 +85,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     imageRegions: ['Japan', 'Asia', 'World'],
     nameRegions: ['Japan'],
     controls: [LAUNCH_CORE, RESET],
-    settings: ['nesVideo'],
+    settings: ['nesVideo', 'nesSnac'],
     mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'rf' },
   },
   fds: {
@@ -101,7 +102,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     nameRegions: ['Japan'],
     controls: [LAUNCH_CORE, RESET, FLIP_DISK],
     launchPath: '/media/fat/games/NES/_fds_boot.fds',
-    settings: ['nesVideo'],
+    settings: ['nesVideo', 'nesSnac'],
     mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'rf' },
   },
   av_famicom: {
@@ -117,7 +118,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     nameRegions: ['Japan'],
     collectionGroup: 'famicom',
     controls: [LAUNCH_CORE, RESET],
-    settings: ['nesVideo'],
+    settings: ['nesVideo', 'nesSnac'],
     mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'composite' },
   },
   av_famicom_fds: {
@@ -135,7 +136,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     collectionGroup: 'fds',
     controls: [LAUNCH_CORE, RESET, FLIP_DISK],
     launchPath: '/media/fat/games/NES/_fds_boot.fds',
-    settings: ['nesVideo'],
+    settings: ['nesVideo', 'nesSnac'],
     mglConfig: { ...NES_NTSC_MGL, famicomVideo: 'composite' },
   },
   dendy: {
@@ -149,6 +150,7 @@ export const PLATFORMS: Record<ConsoleKey, PlatformDef> = {
     wizzoSystemId: 'NES',
     imageRegions: [],
     controls: [LAUNCH_CORE, RESET],
+    settings: ['nesSnac'],
     mglConfig: { setname: 'NES_Dendy', rbf: '_Console/NES', systemType: 'Dendy' },
   },
   snes_us: {

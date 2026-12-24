@@ -13,5 +13,5 @@ test('settings are optional, unique and independent of control buttons', () => {
         assert.equal(new Set(settings).size, settings.length, key);
     }
     assert.ok(PLATFORMS.nes_pal.controls?.length);
-    assert.ok(!PLATFORMS.nes_pal.settings?.length);
+    assert.ok(!PLATFORMS.snes_us.settings?.length);
 });

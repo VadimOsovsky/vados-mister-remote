@@ -1,0 +1,22 @@
+.settings-switch-track {
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  flex: none;
+}
+.settings-switch-track::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.settings-switch[aria-checked='true'] .settings-switch-track {
+  justify-content: flex-end;
+  background: var(--playroom-punctuation);
+}

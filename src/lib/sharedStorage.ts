@@ -10,7 +10,7 @@ let sharedEnabled = import.meta.env?.PROD && (import.meta.env.BASE_URL === '/' |
 const cacheKey = `playroom.snapshot:${endpoint}`;
 const walletVisitPrefix = cacheKey + ':wallet-visit:';
 const favoritePrefix = cacheKey + ':favorite:';
-const sharedKey = /^(?:(?:av_)?famicom_video|store_free_games|rom_mappings|active_console|wallet_balance|wallet_last_topup|wallet_allowance_since|wallet_visit_\d{4}-\d{2}-\d{2}|wallet_beaten_rewarded|owned_game_tab|(?:save_slots|shelf_language|game_rom_versions|game_overrides|game_cheats|game_screenshots|collection|favorites|beaten|custom_games)_.+|playroom\.recent\..+)$/;
+const sharedKey = /^(?:(?:av_)?famicom_video|nes_snac|store_free_games|rom_mappings|active_console|wallet_balance|wallet_last_topup|wallet_allowance_since|wallet_visit_\d{4}-\d{2}-\d{2}|wallet_beaten_rewarded|owned_game_tab|(?:save_slots|shelf_language|game_rom_versions|game_overrides|game_cheats|game_screenshots|collection|favorites|beaten|custom_games)_.+|playroom\.recent\..+)$/;
 
 let confirmed: Snapshot | undefined;
 let values: Values = {};

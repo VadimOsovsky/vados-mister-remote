@@ -1,4 +1,5 @@
 import type { PlatformDef } from '../types';
+import { readNesSnac } from '../lib/nesSnac';
 import { famicomFilter } from '../lib/famicomVideo';
 import type { WizzoApi } from './wizzoApi';
 
@@ -11,12 +12,14 @@ export function buildMglXml({ setname, rbf, systemType, optionName, famicomVideo
     ? `\n   <option name="Composite Filter" value="${famicomFilter(famicomVideo)}"/>`
     : '';
   // Main matches the numeric suffix of FS. NES uses an unnumbered FS entry.
-  const index = rbf === '_Console/NES' ? 0 : 1;
+  const nes = rbf === '_Console/NES';
+  const index = nes ? 0 : 1;
+  const snac = nes ? `\n   <option name="SNAC" value="${readNesSnac() ? 'Controllers' : 'Off'}"/>` : '';
   const file = romPath ? `\n   <file delay="2" type="f" index="${index}" path="${escapeXml(romPath)}"/>` : '';
   const profile = setname ? `\n   <setname same_dir="1">${escapeXml(setname)}</setname>` : '';
   return `<mistergamedescription>
    <rbf>${escapeXml(rbf)}</rbf>${profile}
-   <option name="${optionName ?? 'System Type'}" value="${systemType}"/>${filter}${file}
+   <option name="${optionName ?? 'System Type'}" value="${systemType}"/>${filter}${snac}${file}
 </mistergamedescription>
 `
 }

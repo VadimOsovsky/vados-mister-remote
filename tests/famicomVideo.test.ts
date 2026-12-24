@@ -8,6 +8,7 @@ import { buildMglXml } from '../src/services/zaparooLauncher';
 test('Famicom and FDS request RF by default and RGB on demand without replacing NES identity', t => {
     let choice: string | null = null;
     t.mock.method(appStorage, 'getItem', (key: string) => {
+        if (key === 'nes_snac') return null;
         assert.equal(key, 'famicom_video');
         return choice;
     });

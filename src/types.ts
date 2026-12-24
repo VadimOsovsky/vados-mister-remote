@@ -45,7 +45,7 @@ export interface ConsoleControl {
 }
 
 // ── PLATFORM DEFINITION ──
-export type ConsoleSettingId = 'nesVideo';
+export type ConsoleSettingId = 'nesVideo' | 'nesSnac';
 
 export interface PlatformDef {
   name: string;
